@@ -8,7 +8,7 @@ struct ContentTarget: Hashable, Identifiable {
     var day: Day
 }
 
-enum MoreTarget: Hashable { case therapy, commitments, countdowns, studio }
+enum MoreTarget: Hashable { case therapy, commitments, countdowns, studio, departures, lastTimes, things }
 
 extension AppModel {
     /// Einstieg für angetippte Mitteilungen. Ist die App geschützt, wartet das Ziel bis zum Entsperren.
@@ -42,16 +42,27 @@ extension AppModel {
         }
     }
 
+    /// Tag, für den gerade etwas Neues angelegt wird: in Planung und einfacher Tagesansicht der gezeigte, sonst heute.
+    var addingDay: Day { router.tab == .planner || (settings.simpleMode && router.tab == .today) ? router.plannerDay : today }
+
+    /// Neuer Eintrag aus dem zentralen Plus.
+    func add(_ action: QuickAction) {
+        router.isAdding = false
+        perform(action, on: addingDay, temporaryAlarm: false)
+    }
+
     /// Schnellaktion von der Startseite oder aus dem Kontrollzentrum.
-    func perform(_ action: QuickAction) {
+    func perform(_ action: QuickAction, on chosen: Day? = nil, temporaryAlarm: Bool = true) {
+        let day = chosen ?? today
         switch action {
-        case .reminder: router.sheet = .reminder(Reminder(title: "", dueDay: today))
+        case .reminder: router.sheet = .reminder(Reminder(title: "", dueDay: day))
         case .alarm:
             var alarm = AlarmDefinition(name: "Wecker", time: TimeOfDay(7))
-            alarm.isTemporary = true
+            alarm.isTemporary = temporaryAlarm
+            if day > today { alarm.onceDay = day }
             router.sheet = .alarm(alarm)
         case .timer: router.sheet = .timer
-        case .event: router.sheet = .event(PlannerEvent(title: "", day: today, start: TimeOfDay(min(TimeOfDay(.now).hour + 1, 23)), duration: 60))
+        case .event: router.sheet = .event(PlannerEvent(title: "", day: day, start: TimeOfDay(day == today ? min(TimeOfDay(.now).hour + 1, 23) : 9), duration: 60))
         case .shopping: router.sheet = .shopping(nil)
         case .routine:
             var routine = Routine()
@@ -63,13 +74,16 @@ extension AppModel {
         case .therapy:
             guard settings.therapyEnabled else { return }
             var session = TherapySession()
-            session.day = today
+            session.day = day
             router.sheet = .therapy(session)
         case .planner:
             router.plannerDay = today
             router.tab = .planner
         case .grove: router.sheet = .grove
         case .assistant: if settings.assistantEnabled { router.sheet = .assistant }
+        case .departure: router.sheet = .departure(newDeparture(on: day))
+        case .lastTime: router.sheet = .lastTime(LastTime())
+        case .storedThing: router.sheet = .storedThing(StoredThing())
         }
     }
 
@@ -84,6 +98,7 @@ extension AppModel {
         case .location: locationRules.contains { $0.id == t.id }
         case .commitment: commitments.contains { $0.id == t.id }
         case .countdown: countdowns.contains { $0.id == t.id }
+        case .departure: departures.contains { $0.id == t.id }
         }
     }
 
@@ -117,6 +132,7 @@ extension AppModel {
             present(rule?.reminderID.flatMap { id in reminders.first { $0.id == id && $0.trashedAt == nil } }.map(Router.Sheet.reminder))
         case .commitment: openMore(.commitments)
         case .countdown: present(countdowns.first { $0.id == t.id }.map(Router.Sheet.countdown))
+        case .departure: present(.runDeparture(t.id))
         }
     }
 
@@ -141,6 +157,7 @@ extension AppModel {
         input.alarms = alarms
         input.routines = routines
         input.commitments = commitments
+        input.departures = departures
         input.therapy = settings.therapyEnabled && (!settings.locksTherapy || lock.isTherapyUnlocked) ? sessions : []
         return input
     }
@@ -166,6 +183,7 @@ extension AppModel {
         case .routine: router.preview = ContentTarget(kind: .routine, id: item.sourceID, day: day)
         case .commitment: router.preview = ContentTarget(kind: .commitment, id: item.sourceID, day: day)
         case .therapy: openMore(.therapy)
+        case .departure: router.sheet = .runDeparture(item.sourceID)
         }
     }
 
@@ -198,7 +216,7 @@ extension AppModel {
 
     /// Entfernt ein ersetztes Bild, sobald nichts mehr darauf verweist.
     private func dropPhoto(_ id: UUID?) {
-        guard let id, !countdowns.contains(where: { $0.photoID == id }), !designs.contains(where: { $0.photoID == id }), settings.headerPhotoID != id else { return }
+        guard let id, !countdowns.contains(where: { $0.photoID == id }), !designs.contains(where: { $0.photoID == id }), !things.contains(where: { $0.photoID == id }), settings.headerPhotoID != id else { return }
         delete(photos.filter { $0.id == id })
     }
 
@@ -220,6 +238,18 @@ extension AppModel {
     func remove(_ countdown: Countdown) {
         delete(countdown)
         dropPhoto(countdown.photoID)
+    }
+
+    func save(_ thing: StoredThing, photo: StoredPhoto?) {
+        let old = things.first { $0.id == thing.id }
+        if let photo, photo.id == thing.photoID { save(photo) }
+        save(thing.updated(from: old, on: today))
+        if old?.photoID != thing.photoID { dropPhoto(old?.photoID) }
+    }
+
+    func remove(_ thing: StoredThing) {
+        delete(thing)
+        dropPhoto(thing.photoID)
     }
 
     func save(_ design: WidgetDesign, photo: StoredPhoto?) {

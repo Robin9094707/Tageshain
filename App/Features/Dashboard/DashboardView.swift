@@ -14,20 +14,18 @@ struct DashboardView: View {
                     DashboardHeader()
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: theme.spacing, alignment: .top)], spacing: theme.spacing) {
                         ForEach(DashboardLayout.rows(visible, compact: typeSize.isAccessibilitySize ? [] : model.settings.compactCards), id: \.first) { row in
-                            HStack(spacing: theme.spacing) { ForEach(row) { slot($0, isAlone: row.count == 1) } }.fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: theme.spacing) { ForEach(row) { slot($0, isAlone: row.count == 1) } }.fixedSize(horizontal: false, vertical: true).gentleScroll()
                         }
                     }
                     .animation(theme.animation, value: visible).animation(theme.animation, value: model.settings.compactCards)
                 }
                 .padding(.horizontal).padding(.bottom, 24)
             }
+            .contentMargins(.bottom, 70, for: .scrollContent)
             .themedBackground()
+            .overlay(alignment: .bottomTrailing) { PlusButton() }
             .navigationTitle("Heute")
             .toolbar {
-                if model.settings.assistantEnabled {
-                    ToolbarItem { Button("Hain-Assistent", systemImage: "wand.and.stars") { model.router.sheet = .assistant } }
-                }
-                ToolbarSpacer(.fixed)
                 ToolbarItem { Button("Startseite anpassen", systemImage: "slider.horizontal.3") { isCustomizing = true } }
             }
             .sheet(isPresented: $isCustomizing) { NavigationStack { DashboardSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig", systemImage: "checkmark") { isCustomizing = false } } } }.presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)) }
@@ -41,6 +39,9 @@ struct DashboardView: View {
             case .timers: model.timers.contains { $0.phase == .running || $0.phase == .paused }
             case .therapy: model.settings.therapyEnabled
             case .vacation: model.vacations.contains { $0.endDay >= model.today }
+            case .departure: model.nextDeparture != nil
+            case .evening: model.offersEvening
+            case .lastTime: !model.lastTimes.isEmpty
             default: true
             }
         }
@@ -85,6 +86,9 @@ struct DashboardView: View {
         case .countdown: CountdownCard()
         case .grove: GroveCard()
         case .commitments: CommitmentCard()
+        case .departure: DepartureCard()
+        case .evening: EveningCard()
+        case .lastTime: LastTimeCard()
         }
     }
 }
@@ -130,7 +134,7 @@ private struct QuickActionsCard: View {
                             .frame(minWidth: 68).padding(.vertical, 12).padding(.horizontal, 8)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.soft)
                         .glassEffect(theme.glass.interactive(), in: .rect(cornerRadius: 20))
                         .accessibilityLabel(action.adds ? "\(action.title) hinzufügen" : action.title)
                     }
@@ -165,7 +169,7 @@ private struct NextAlarmCard: View {
             }
             .card()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.soft)
     }
 }
 
@@ -195,7 +199,7 @@ private struct EventsCard: View {
                         }
                         Spacer(minLength: 0)
                     }.fixedSize(horizontal: false, vertical: true).contentShape(.rect)
-                }.buttonStyle(.plain)
+                }.buttonStyle(.soft)
             }
         }
         .card()
@@ -263,7 +267,7 @@ private struct RoutinesCard: View {
                         Image(systemName: isDone ? "checkmark.circle.fill" : "play.circle.fill").font(.title2).foregroundStyle(Color(hex: r.colorHex)).accessibilityHidden(true)
                     }.contentShape(.rect)
                 }
-                .buttonStyle(.plain).disabled(r.steps.isEmpty)
+                .buttonStyle(.soft).disabled(r.steps.isEmpty)
             }
         }
         .card()
@@ -285,7 +289,7 @@ private struct ShoppingCard: View {
                         Spacer()
                         Text(verbatim: "\(list.items.count - list.openItems.count)/\(list.items.count)").foregroundStyle(.secondary).monospacedDigit()
                     }.contentShape(.rect)
-                }.buttonStyle(.plain)
+                }.buttonStyle(.soft)
             }
         }
         .card()

@@ -2,7 +2,7 @@ import Foundation
 
 /// Schnellaktionen der Startseite und des Kontrollzentrums.
 public enum QuickAction: String, Codable, CaseIterable, Identifiable, Sendable {
-    case reminder, alarm, timer, event, shopping, routine, breathing, commitment, countdown, therapy, planner, grove, assistant
+    case reminder, alarm, timer, event, shopping, routine, breathing, commitment, countdown, therapy, planner, grove, assistant, departure, lastTime, storedThing
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -19,6 +19,9 @@ public enum QuickAction: String, Codable, CaseIterable, Identifiable, Sendable {
         case .planner: "Zeitleiste"
         case .grove: "Mein Hain"
         case .assistant: "Assistent"
+        case .departure: "Losgehen"
+        case .lastTime: "Zuletzt gemacht"
+        case .storedThing: "Wo liegt’s?"
         }
     }
     public var symbol: String {
@@ -36,6 +39,9 @@ public enum QuickAction: String, Codable, CaseIterable, Identifiable, Sendable {
         case .planner: "calendar.day.timeline.left"
         case .grove: "tree"
         case .assistant: "wand.and.stars"
+        case .departure: "figure.walk"
+        case .lastTime: "arrow.trianglehead.counterclockwise"
+        case .storedThing: "shippingbox"
         }
     }
     /// Legt etwas Neues an; sonst öffnet die Aktion nur einen Bereich.

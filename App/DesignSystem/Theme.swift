@@ -29,7 +29,7 @@ struct Theme: Equatable {
     var padding: CGFloat { appearance.density == .compact ? 12 : 18 }
     var glass: Glass { appearance.glass == .clear ? .clear : .regular }
     var animatesDecoration: Bool { appearance.animations && !reduceMotion }
-    var animation: Animation? { animatesDecoration ? .smooth(duration: 0.35) : nil }
+    var animation: Animation? { animatesDecoration ? .smooth(duration: 0.45) : nil }
     var colorScheme: ColorScheme? {
         if appearance.theme == .midnight { return .dark }
         switch appearance.scheme {
@@ -103,6 +103,7 @@ struct CardModifier: ViewModifier {
     @Environment(\.theme) private var theme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.cardTint) private var tint
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -111,7 +112,10 @@ struct CardModifier: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { if let tint { shape.fill(LinearGradient(colors: [tint.opacity(0.2), tint.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing)) } else if !theme.appearance.cardHex.isEmpty { shape.fill(Color(hex: theme.appearance.cardHex).opacity(0.16)) } }
             .background(shape.fill(Color(.secondarySystemGroupedBackground)).shadow(color: .black.opacity(0.06), radius: 12, y: 5))
-            .overlay { shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.05), lineWidth: contrast == .increased ? 1 : 0.5) }
+            .overlay {
+                // Feine Lichtkante oben, wie bei Glas.
+                shape.strokeBorder(contrast == .increased ? AnyShapeStyle(.primary.opacity(0.5)) : AnyShapeStyle(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.16 : 0.9), .primary.opacity(0.05)], startPoint: .top, endPoint: .bottom)), lineWidth: 1)
+            }
     }
 }
 
@@ -271,6 +275,30 @@ struct WeekdayPicker: View {
         }
     }
 }
+
+/// Gibt beim Drücken sanft nach.
+struct SoftButtonStyle: ButtonStyle {
+    @Environment(\.theme) private var theme
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && theme.animatesDecoration ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.smooth(duration: 0.28), value: configuration.isPressed)
+    }
+}
+extension ButtonStyle where Self == SoftButtonStyle { static var soft: SoftButtonStyle { SoftButtonStyle() } }
+
+/// Karten tauchen beim Scrollen weich auf.
+private struct GentleScroll: ViewModifier {
+    @Environment(\.theme) private var theme
+    func body(content: Content) -> some View {
+        let moves = theme.animatesDecoration
+        content.scrollTransition(.interactive.threshold(.visible(0.05))) { view, phase in
+            view.scaleEffect(moves && !phase.isIdentity ? 0.96 : 1).opacity(moves && !phase.isIdentity ? 0.5 : 1)
+        }
+    }
+}
+extension View { func gentleScroll() -> some View { modifier(GentleScroll()) } }
 
 /// Runde Glastaste zum Hinzufügen in der Bedienebene.
 struct FloatingAddButton: View {

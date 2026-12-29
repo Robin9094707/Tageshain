@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable {
-    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove, commitments
+    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove, commitments, departure, evening, lastTime
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -18,6 +18,9 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .countdown: "Vorfreude"
         case .grove: "Mein Hain"
         case .commitments: "Dranbleiben"
+        case .departure: "Losgehen"
+        case .evening: "Abendblick"
+        case .lastTime: "Zuletzt gemacht"
         }
     }
     public var symbol: String {
@@ -35,6 +38,9 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .countdown: "gift.fill"
         case .grove: "tree.fill"
         case .commitments: "checkmark.seal.fill"
+        case .departure: "figure.walk"
+        case .evening: "moon.haze.fill"
+        case .lastTime: "arrow.trianglehead.counterclockwise"
         }
     }
 }
@@ -105,6 +111,8 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
     /// Ausgeschaltete Haptik-Gruppen (`HapticGroup.rawValue`).
     public var mutedHaptics: Set<String> = []
     public var animations = true
+    /// Kurze Begrüßung, wenn die App neu gestartet wird.
+    public var launchAnimation = true
     public init() {}
 }
 
@@ -118,8 +126,11 @@ public struct AppSettings: Record {
         public var title: String { ["Landschaft", "Eigenes Bild", "Schlicht", "Ohne"][Self.allCases.firstIndex(of: self)!] }
     }
 
-    public static let standardDashboard: [DashboardCard] = [.progress, .quickActions, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .vacation]
+    public static let currentDashboard = 4
+    public static let standardDashboard: [DashboardCard] = [.progress, .departure, .evening, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .lastTime, .vacation]
     public static let standardCompact: [DashboardCard] = [.nextAlarm, .countdown, .grove, .shopping]
+    /// Auslieferungszustand vor dem zentralen Plus.
+    static let previousDashboard: [DashboardCard] = [.progress, .quickActions, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .vacation]
     /// Auslieferungszustand vor den halben Karten.
     static let formerDashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .commitments, .countdown, .routines, .grove, .shopping, .vacation]
 
@@ -133,17 +144,26 @@ public struct AppSettings: Record {
                 dashboard += new.filter { !dashboard.contains($0) }
             }
             if dashboardRevision < 3, dashboard == Self.formerDashboard {
-                dashboard = Self.standardDashboard
+                dashboard = Self.previousDashboard
                 compactCards = Self.standardCompact
+            }
+            if dashboardRevision < 4 {
+                // Das Plus ersetzt die Schnellaktionen. Wer sie selbst angepasst hat, behält sie.
+                if quickActions == QuickAction.standard { dashboard.removeAll { $0 == .quickActions } }
+                let place = dashboard.first == .progress ? 1 : 0
+                dashboard.insert(contentsOf: [.departure, .evening].filter { !dashboard.contains($0) }, at: place)
+                if !dashboard.contains(.lastTime) { dashboard.insert(.lastTime, at: dashboard.last == .vacation ? dashboard.count - 1 : dashboard.count) }
             }
             if appearanceRevision < 1, appearance.theme == .original { appearance.theme = .daytime }
         }
-        dashboardRevision = 3
+        dashboardRevision = Self.currentDashboard
         appearanceRevision = 1
     }
 
     public var id = AppSettings.fixedID
     public var hasOnboarded = false
+    /// Einfacher Modus: nur das Wichtigste, größer dargestellt. Alle Daten und Einstellungen bleiben unberührt.
+    public var simpleMode = false
     public var nickname = ""
     public var birthday: Day?
     public var startTab = "today"
@@ -157,6 +177,8 @@ public struct AppSettings: Record {
     public var header: HeaderStyle = .landscape
     public var headerPhotoID: UUID?
     public var headerPhotoFocus = 0.5
+    public var headerPhotoFocusX: Double?
+    public var headerPhotoZoom: Double?
     public var headerShowsNext = true
     /// Einmalige Umstellung auf das Design „Tageszeit“, nur wenn vorher nichts eigenes gewählt war.
     public var appearanceRevision = 0
@@ -193,6 +215,10 @@ public struct AppSettings: Record {
     /// Antippen einer Mitteilung zeigt zuerst eine Vorschau; sonst öffnet sich direkt der Inhalt.
     public var notificationOpensPreview = true
     public var allDayTime = TimeOfDay(9)
+    /// Ab dann bietet die Heute-Seite den Abendblick an.
+    public var eveningFrom = TimeOfDay(18)
+    /// Letzter Tag, an dem der Abendblick abgeschlossen wurde.
+    public var eveningDoneDay: Day?
     public var snoozeMinutes = 15
     public var plannerBuffer = 0
     public var reminderSort: ReminderGrouping.Sort = .due

@@ -21,11 +21,7 @@ struct CountdownCard: View {
     var body: some View {
         let items = model.upcomingCountdowns
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                CardHeader(title: "Vorfreude", symbol: "gift.fill")
-                Spacer()
-                Button("Vorfreude hinzufügen", systemImage: "plus.circle.fill") { Haptics.play(.tap); model.router.sheet = .countdown(model.newCountdown()) }.labelStyle(.iconOnly).font(.title3)
-            }
+            CardHeader(title: "Vorfreude", symbol: "gift.fill")
             if items.isEmpty { Text("Worauf freust du dich? Trag einen schönen Tag ein.").font(.subheadline).foregroundStyle(.secondary) }
             ForEach(items.prefix(3), id: \.item.id) { CountdownButton(item: $0.item, day: $0.day) }
         }.card()
@@ -141,7 +137,9 @@ struct CountdownEditor: View {
                 Toggle("Jedes Jahr", isOn: $item.repeatsYearly)
             } footer: { if let next = item.next(from: model.today) { Text(verbatim: Countdown.text(days: model.today.days(until: next))) } else { Text("Dieser Tag liegt in der Vergangenheit.") } }
             Section {
-                PhotoField(photoID: $item.photoID, focus: $item.photoFocus, draft: $draft)
+                PhotoField(photoID: $item.photoID, crop: $item.crop, draft: $draft, frames: [("In der App", CGSize(width: 362, height: 168)), ("Widget klein", WidgetSize.small.points), ("Widget breit", WidgetSize.medium.points)].map { title, size in
+                    CropFrame(title: title, size: size, face: AnyView(CountdownBackground.shade.overlay { CountdownForeground(countdown: preview, date: .now, isWide: size.width > 200).padding(16) }))
+                })
                 ColorField(title: "Farbe", hex: $item.colorHex)
                 SymbolField(symbol: $item.symbol)
                 Picker("Zählen in", selection: $item.unit) { ForEach(Countdown.Unit.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }

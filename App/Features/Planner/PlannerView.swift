@@ -35,7 +35,7 @@ struct PlannerView: View {
             .animation(theme.animation, value: mode)
             .themedBackground()
             .navigationTitle("Planung").navigationBarTitleDisplayMode(.inline)
-            .overlay(alignment: .bottomTrailing) { FloatingAddButton(label: "Termin hinzufügen") { add(.event) } }
+            .overlay(alignment: .bottomTrailing) { PlusButton() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Heute") { Haptics.play(.tap); router.plannerDay = model.today } }
                 ToolbarItem {

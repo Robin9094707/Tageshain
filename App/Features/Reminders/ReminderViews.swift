@@ -13,7 +13,7 @@ struct ListsView: View {
                 Picker("Bereich", selection: $router.listSection) {
                     Text("Erinnerungen").tag(0)
                     Text("Einkauf").tag(1)
-                    Text("Routinen").tag(2)
+                    if !model.settings.simpleMode || router.listSection == 2 { Text("Routinen").tag(2) }
                 }.pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8)
                 switch router.listSection {
                 case 1: ShoppingListsView()
@@ -106,7 +106,7 @@ struct ReminderListView: View {
         .scrollContentBackground(.hidden).contentMargins(.bottom, 80)
         .searchable(text: $query, prompt: "Erinnerungen durchsuchen")
         .animation(theme.animation, value: list.map(\.id))
-        .overlay(alignment: .bottomTrailing) { if !isSelecting { FloatingAddButton(label: "Erinnerung hinzufügen") { model.router.sheet = .reminder(Reminder(title: "", dueDay: model.today)) } } }
+        .overlay(alignment: .bottomTrailing) { if !isSelecting { PlusButton() } }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { Button(isSelecting ? "Fertig" : "Auswählen") { isSelecting.toggle(); selection = [] } }
             ToolbarItem {
@@ -167,6 +167,8 @@ struct ReminderEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var newSubtask = ""
     @State private var tagText = ""
+    @State private var showsAll = false
+    private var isSimple: Bool { model.settings.simpleMode && !showsAll }
 
     private var exists: Bool { model.reminders.contains { $0.id == reminder.id } }
 
@@ -174,7 +176,7 @@ struct ReminderEditor: View {
         EditorFrame(title: exists ? "Erinnerung bearbeiten" : "Neue Erinnerung", canSave: !reminder.title.trimmingCharacters(in: .whitespaces).isEmpty, onSave: save) {
             Section {
                 TextField("Titel", text: $reminder.title).accessibilityIdentifier("title")
-                TextField("Beschreibung", text: $reminder.details, axis: .vertical)
+                if !isSimple { TextField("Beschreibung", text: $reminder.details, axis: .vertical) }
             }
             Section("Fälligkeit") {
                 OptionalDayField(title: "Datum festlegen", day: $reminder.dueDay)
@@ -187,11 +189,14 @@ struct ReminderEditor: View {
                 Section {
                     Toggle("Benachrichtigen", isOn: $reminder.notifies)
                     if reminder.notifies {
-                        LeadTimePicker(minutes: $reminder.leadMinutes)
-                        Toggle("Zeitkritisch", isOn: $reminder.isTimeSensitive)
+                        if !isSimple {
+                            LeadTimePicker(minutes: $reminder.leadMinutes)
+                            Toggle("Zeitkritisch", isOn: $reminder.isTimeSensitive)
+                        }
                     }
                 } footer: { if reminder.isTimeSensitive { Text("Darf Fokusmodi durchbrechen, sofern du es in iOS erlaubst.") } }
             }
+            if isSimple { MoreOptionsButton(showsAll: $showsAll) } else {
             Section("Unteraufgaben") {
                 ForEach($reminder.subtasks) { $task in
                     HStack {
@@ -221,6 +226,7 @@ struct ReminderEditor: View {
                 SymbolField(symbol: $reminder.symbol)
                 OptionalColorField(hex: $reminder.colorHex, fallback: "#3E7D5A")
                 TextField("Notizen", text: $reminder.notes, axis: .vertical).lineLimit(3...10)
+            }
             }
             if exists {
                 Section {

@@ -24,13 +24,21 @@ final class TageshainUITests: XCTestCase {
         app.tabBars.buttons[name].firstMatch.tap()
     }
 
+    /// Öffnet das zentrale Plus und wählt eine Art aus.
+    private func add(_ app: XCUIApplication, _ kind: String) {
+        app.buttons["add"].firstMatch.tap()
+        let button = app.buttons["add-\(kind)"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+    }
+
     func testOnboardingAndCreateReminder() {
         let app = launch()
         XCTAssertTrue(app.buttons["skip"].waitForExistence(timeout: 20))
         shot("01-onboarding")
         app.buttons["skip"].tap()
         tab(app, "Listen")
-        app.buttons["add"].firstMatch.tap()
+        add(app, "reminder")
         let title = app.textFields["title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         title.tap()
@@ -249,7 +257,7 @@ final class TageshainUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Heute"].waitForExistence(timeout: 5), "Die Zeitleiste muss wieder bei heute stehen")
         shot("43-jetzt")
         tab(app, "Wecker")
-        app.buttons["add"].firstMatch.tap()
+        add(app, "alarm")
         XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
         shot("44-wecker-neu")
@@ -312,6 +320,9 @@ final class TageshainUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         shot("23b-willkommen")
         app.buttons["Los geht’s"].tap()
+        XCTAssertTrue(app.staticTexts["Wie viel möchtest du?"].waitForExistence(timeout: 10))
+        shot("23c-umfang")
+        app.buttons["Weiter"].tap()
         XCTAssertTrue(app.staticTexts["Erzähl mir von dir"].waitForExistence(timeout: 10))
         shot("24-einfuehrung-2")
         app.buttons["Weiter"].tap()
@@ -321,5 +332,193 @@ final class TageshainUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
         app.swipeUp(); app.swipeUp()
         shot("26-heute-unten")
+    }
+
+    /// Einfacher Modus: in der Einrichtung wählen, etwas eintragen, abhaken, wieder ausschalten.
+    func testSimpleMode() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Los geht’s"].waitForExistence(timeout: 20))
+        app.buttons["Los geht’s"].tap()
+        XCTAssertTrue(app.buttons["mode-simple"].waitForExistence(timeout: 10))
+        app.buttons["mode-simple"].tap()
+        shot("100-einfach-waehlen")
+        app.buttons["Weiter"].tap()
+        XCTAssertTrue(app.staticTexts["Erzähl mir von dir"].waitForExistence(timeout: 10))
+        shot("101-einfach-angaben")
+        app.buttons["Weiter"].tap()
+        app.buttons["Fertig"].tap()
+        XCTAssertTrue(app.staticTexts["Nichts geplant"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Planung"].exists)
+        shot("102-einfach-leer")
+        app.buttons["add"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["add-reminder"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["add-routine"].exists)
+        shot("103-einfach-plus")
+        app.buttons["add-reminder"].tap()
+        let title = app.textFields["title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        title.typeText("Tabletten")
+        XCTAssertFalse(app.staticTexts["Unteraufgaben"].exists)
+        shot("104-einfach-formular")
+        app.buttons["save"].tap()
+        XCTAssertTrue(app.buttons["Tabletten erledigen"].waitForExistence(timeout: 10))
+        shot("105-einfach-eintrag")
+        app.buttons["Tabletten erledigen"].tap()
+        XCTAssertTrue(app.buttons["Tabletten wieder öffnen"].waitForExistence(timeout: 10))
+        tab(app, "Mehr")
+        shot("106-einfach-mehr")
+        let toggle = app.switches["simple-mode"]
+        for _ in 0..<4 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(app.tabBars.buttons["Planung"].waitForExistence(timeout: 10))
+    }
+
+    /// Gefüllter Tag im einfachen Modus.
+    func testSimpleDay() {
+        let app = launch("-demo", "-simple")
+        XCTAssertTrue(app.buttons["Einen Tag weiter"].waitForExistence(timeout: 20))
+        shot("107-einfach-tag")
+        app.swipeUp(); shot("108-einfach-tag-unten")
+        app.swipeDown(); app.swipeDown()
+        app.buttons["Einen Tag weiter"].tap()
+        XCTAssertTrue(app.staticTexts["Morgen"].waitForExistence(timeout: 5))
+        shot("109-einfach-morgen")
+        tab(app, "Wecker"); shot("110-einfach-wecker")
+        tab(app, "Listen"); shot("111-einfach-listen")
+    }
+
+    /// Ein Plus für alles, in jedem Bereich an derselben Stelle.
+    func testAddPanel() {
+        let app = launch("-demo")
+        for name in ["Heute", "Planung", "Wecker", "Listen"] {
+            XCTAssertTrue(app.tabBars.buttons[name].waitForExistence(timeout: 20))
+            tab(app, name)
+            app.buttons["add"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["add-therapy"].waitForExistence(timeout: 10))
+            shot("120-plus-\(name)")
+            app.buttons["close-add"].tap()
+            XCTAssertTrue(app.buttons["add-therapy"].waitForNonExistence(timeout: 5))
+        }
+        tab(app, "Heute")
+        for kind in ["event", "shopping", "therapy", "departure", "storedThing"] {
+            add(app, kind)
+            XCTAssertTrue(app.descendants(matching: .any)["title"].firstMatch.waitForExistence(timeout: 10), kind)
+            app.buttons["Abbrechen"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 5))
+        }
+    }
+
+    /// Bildausschnitt in der Live-Vorschau verschieben, vergrößern und sichern.
+    func testPhotoCrop() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        let studio = app.staticTexts["Widget-Werkstatt"].firstMatch
+        for _ in 0..<4 where !studio.isHittable { app.swipeUp(velocity: .slow) }
+        studio.tap()
+        XCTAssertTrue(app.buttons["Entwurf Konzertabend"].waitForExistence(timeout: 10))
+        app.buttons["Entwurf Konzertabend"].tap()
+        let crop = app.buttons["Bild zuschneiden"]
+        XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
+        for _ in 0..<6 where !(crop.exists && crop.isHittable) { app.swipeUp(velocity: .slow) }
+        crop.tap()
+        let area = app.descendants(matching: .any)["crop-area"].firstMatch
+        XCTAssertTrue(area.waitForExistence(timeout: 10))
+        shot("130-zuschneiden")
+        app.sliders["zoom"].adjust(toNormalizedSliderPosition: 0.4)
+        let start = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 60, dy: 50)))
+        let moved = area.value as? String
+        XCTAssertNotEqual(moved, "50 Prozent waagerecht, 50 Prozent senkrecht")
+        shot("131-zugeschnitten")
+        app.buttons["Mittel"].firstMatch.tap(); shot("132-zugeschnitten-mittel")
+        app.buttons["crop-save"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 10))
+        app.buttons["save"].tap()
+        shot("133-entwurf-gesichert")
+        // Erneut geöffnet steht derselbe Ausschnitt da.
+        app.buttons["Entwurf Konzertabend"].tap()
+        XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
+        for _ in 0..<6 where !(crop.exists && crop.isHittable) { app.swipeUp(velocity: .slow) }
+        crop.tap()
+        XCTAssertTrue(area.waitForExistence(timeout: 10))
+        XCTAssertEqual(area.value as? String, moved)
+    }
+
+    /// Losgehen, Zuletzt gemacht und Wo liegt’s?
+    func testPractical() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        func open(_ name: String) {
+            let row = app.staticTexts[name].firstMatch
+            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+            row.tap()
+        }
+        tab(app, "Mehr")
+        open("Losgehen")
+        XCTAssertTrue(app.staticTexts["Zahnarzt"].waitForExistence(timeout: 10))
+        app.staticTexts["Zahnarzt"].tap()
+        let step = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Duschen'")).firstMatch
+        XCTAssertTrue(step.waitForExistence(timeout: 10))
+        shot("140-losgehen")
+        step.tap()
+        XCTAssertEqual(step.value as? String, "Erledigt")
+        app.buttons["Bearbeiten"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
+        shot("141-losgehen-bearbeiten")
+        app.buttons["Abbrechen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 5))
+        app.buttons["Schließen"].firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        open("Zuletzt gemacht")
+        let done = app.buttons["Bettwäsche gewechselt, heute gemacht"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        shot("142-zuletzt")
+        done.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bettwäsche gewechselt' AND label CONTAINS 'Heute'")).firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        open("Wo liegt’s?")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Reisepass'")).firstMatch.waitForExistence(timeout: 10))
+        shot("143-wo-liegts")
+        app.buttons["add"].firstMatch.tap()
+        let title = app.textFields["title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap(); title.typeText("Akkuschrauber")
+        app.textFields["place"].tap(); app.textFields["place"].typeText("Keller")
+        app.buttons["save"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Akkuschrauber' AND label CONTAINS 'Keller'")).firstMatch.waitForExistence(timeout: 10))
+    }
+
+    /// Abendblick: offene Aufgabe verschieben, passenden Wecker stellen, Tag abschließen.
+    func testEvening() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        let row = app.staticTexts["Abendblick"].firstMatch
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        row.tap()
+        let move = app.buttons["Unterlagen abgeben auf morgen verschieben"]
+        XCTAssertTrue(move.waitForExistence(timeout: 10))
+        shot("150-abendblick")
+        move.tap()
+        XCTAssertTrue(move.waitForNonExistence(timeout: 5))
+        let done = app.buttons["evening-done"]
+        for _ in 0..<4 where !done.isHittable { app.swipeUp(velocity: .slow) }
+        shot("151-abendblick-unten")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+    }
+
+    /// Die Begrüßung verschwindet von selbst und gibt die App frei.
+    func testLaunchAnimation() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-demo", "-launch"]
+        app.launch()
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = "160-start"; a.lifetime = .keepAlways; add(a)
+        XCTAssertTrue(app.descendants(matching: .any)["launch"].firstMatch.waitForNonExistence(timeout: 10))
+        app.buttons["add"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["add-reminder"].waitForExistence(timeout: 10))
     }
 }

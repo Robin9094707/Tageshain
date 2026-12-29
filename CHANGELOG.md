@@ -1,5 +1,17 @@
 # Änderungen
 
+## [1.1.0] – noch nicht veröffentlicht
+- Einfacher Modus: nur Tag, Wecker und Listen, mit großer Schrift und kurzen Formularen. In der Einrichtung wählbar und jederzeit umschaltbar, ohne dass etwas verloren geht
+- Ein Plus für alles: auf jeder Hauptseite dieselbe Auswahl aus Erinnerung, Termin, Wecker, Einkauf, Timer, Therapie und mehr
+- Doppeltes entfernt: Das Plus ersetzt die Schnellaktionen der Startseite (selbst angepasste bleiben, sonst unter „Weitere Karten“), die Plus-Knöpfe einzelner Karten und den Assistenten-Knopf oben
+- Bilder zuschneiden: in der Live-Vorschau verschieben und vergrößern, für Widget-Entwürfe, Countdowns, das Kopfbild und Gegenstände
+- Losgehen: rechnet von der Ankunftszeit zurück und zeigt live, was dran ist und wie viel Luft bleibt
+- Zuletzt gemacht: merkt sich, wann etwas zuletzt dran war, und lernt den üblichen Abstand
+- Wo liegt’s?: Ort, Bild und Verliehenes von Gegenständen, mit Suche
+- Abendblick: Offenes auf morgen schieben, den nächsten Tag ansehen und bei Bedarf einen passenden Wecker stellen
+- Begrüßung beim Kaltstart (abschaltbar), sanftere Bewegungen, Karten mit feiner Lichtkante, „Mehr“ mit Kacheln
+- Bilder in Widgets werden auf die nötige Größe gerechnet, damit iOS sie nicht verwirft
+
 ## [1.0.0] – noch nicht veröffentlicht
 Erste Version für TestFlight.
 

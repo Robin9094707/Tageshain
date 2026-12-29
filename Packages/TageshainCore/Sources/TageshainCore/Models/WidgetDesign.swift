@@ -85,6 +85,9 @@ public struct WidgetDesign: Record {
     public var photoID: UUID?
     /// Senkrechter Bildausschnitt: 0 = oben, 1 = unten.
     public var photoFocus = 0.5
+    /// Waagerechter Ausschnitt und Vergrößerung; `nil` = Mitte und volle Größe. Optional, damit alte Widget-Daten lesbar bleiben.
+    public var photoFocusX: Double?
+    public var photoZoom: Double?
     /// Abdunklung des Bildes für bessere Lesbarkeit.
     public var dim = 0.35
     public var lettering: Lettering = .rounded

@@ -40,7 +40,7 @@ struct RoutineListView: View {
             }
         }
         .scrollContentBackground(.hidden).contentMargins(.bottom, 80)
-        .overlay(alignment: .bottomTrailing) { FloatingAddButton(label: "Routine hinzufügen") { var r = Routine(); r.startDay = today; model.router.sheet = .routine(r) } }
+        .overlay(alignment: .bottomTrailing) { PlusButton() }
     }
 
     private func edit(_ r: Routine, _ change: (inout Routine) -> Void) {

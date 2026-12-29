@@ -9,6 +9,11 @@ Bitte besonders testen:
 • Tagesplanung: Blöcke verschieben, Vorlagen
 • Erscheinungsbild mit Liquid Glass, hell und dunkel, große Schrift
 • Therapie-Zeitplanung: Kreis, Übernahme für alle Termine, laufende Stunde, Live-Aktivität
+• Neu: Einfacher Modus – in der Einrichtung oder unter Mehr, Allgemein & Bereiche; danach zurückschalten: Ist alles noch da?
+• Neu: Ein Plus für alles auf jeder Hauptseite
+• Neu: Bild für ein Widget wählen, zuschneiden, sichern – sieht es auf dem Home-Bildschirm genauso aus?
+• Neu: Losgehen, Zuletzt gemacht, Wo liegt’s? und Abendblick (Plus oder Mehr)
+• Neu: Begrüßung nach dem vollständigen Schließen und Öffnen
 • Neu: Willkommensseite, Vorfreude, Atempause und Mein Hain (Heute und Mehr)
 • Neu: Mitteilung antippen – erscheint die Vorschau, öffnet sich der richtige Eintrag, auch bei geschützter App?
 • Neu: Dranbleiben – fragt Tageshain nach und ist nach der Antwort Ruhe?

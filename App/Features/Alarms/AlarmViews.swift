@@ -10,11 +10,11 @@ struct ClockView: View {
         @Bindable var router = model.router
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Bereich", selection: $router.alarmSection) {
+                if !model.settings.simpleMode || router.alarmSection != 0 { Picker("Bereich", selection: $router.alarmSection) {
                     Text("Wecker").tag(0)
                     Text("Timer").tag(1)
                     Text("Stoppuhr").tag(2)
-                }.pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8)
+                }.pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8) }
                 switch router.alarmSection {
                 case 1: TimerListView()
                 case 2: StopwatchView()
@@ -25,12 +25,9 @@ struct ClockView: View {
             .themedBackground()
             .navigationTitle(["Wecker", "Timer", "Stoppuhr"][min(router.alarmSection, 2)]).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if router.alarmSection == 0 { ToolbarItem { NavigationLink { AlarmDiagnosticsView() } label: { Label("Wecker-Diagnose", systemImage: "stethoscope") } } }
+                if router.alarmSection == 0, !model.settings.simpleMode { ToolbarItem { NavigationLink { AlarmDiagnosticsView() } label: { Label("Wecker-Diagnose", systemImage: "stethoscope") } } }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if router.alarmSection == 0 { FloatingAddButton(label: "Wecker hinzufügen") { router.sheet = .alarm(AlarmDefinition(name: "Wecker", time: TimeOfDay(7))) } }
-                if router.alarmSection == 1 { FloatingAddButton(label: "Timer hinzufügen") { router.sheet = .timer } }
-            }
+            .overlay(alignment: .bottomTrailing) { if router.alarmSection != 2 { PlusButton() } }
         }
     }
 }
@@ -178,6 +175,7 @@ struct AlarmRow: View {
 struct AlarmEditor: View {
     @State var alarm: AlarmDefinition
     @State private var wheel: WheelTime
+    @State private var showsAll = false
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
@@ -186,6 +184,11 @@ struct AlarmEditor: View {
         _wheel = State(initialValue: WheelTime(alarm.time))
     }
 
+    private var isSimple: Bool { model.settings.simpleMode && !showsAll }
+    /// Im einfachen Modus nur die gebräuchlichen Zeitpläne, dazu der bereits gewählte.
+    private var schedules: [AlarmDefinition.Schedule] {
+        AlarmDefinition.Schedule.allCases.filter { !isSimple || [.once, .daily, .weekdays, .workweek, .weekend, alarm.schedule].contains($0) }
+    }
     private var exists: Bool { model.alarms.contains { $0.id == alarm.id } }
     private var isValid: Bool {
         switch alarm.schedule {
@@ -206,16 +209,17 @@ struct AlarmEditor: View {
                 TextField("Name", text: $alarm.name).accessibilityIdentifier("title")
             }
             Section("Zeitplan") {
-                Picker("Art", selection: $alarm.schedule) { ForEach(AlarmDefinition.Schedule.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
+                Picker("Art", selection: $alarm.schedule) { ForEach(schedules, id: \.self) { Text(verbatim: $0.title).tag($0) } }
                 scheduleFields
-                if alarm.schedule != .once {
+                if !isSimple, alarm.schedule != .once {
                     OptionalDayField(title: "Startet später", day: $alarm.startDay)
                     OptionalDayField(title: "Endet", day: $alarm.endDay)
                 }
-                if alarm.schedule == .once || alarm.schedule == .dates || alarm.endDay != nil {
+                if !isSimple, alarm.schedule == .once || alarm.schedule == .dates || alarm.endDay != nil {
                     Toggle("Temporär: nach dem Klingeln entfernen", isOn: $alarm.isTemporary)
                 }
             }
+            if isSimple { MoreOptionsButton(showsAll: $showsAll) } else {
             if alarm.schedule != .once {
                 Section {
                     Toggle("An Feiertagen nicht klingeln", isOn: $alarm.skipsHolidays)
@@ -249,6 +253,7 @@ struct AlarmEditor: View {
                 SymbolField(symbol: $alarm.symbol)
                 ColorField(title: "Farbe", hex: $alarm.colorHex)
                 TextField("Gruppe (optional)", text: $alarm.group)
+            }
             }
             if exists { Section { Button("Wecker löschen", systemImage: "trash", role: .destructive) { model.delete(alarm); dismiss() } } }
         }

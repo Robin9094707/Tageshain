@@ -28,6 +28,9 @@ extension LocationRule: StoredCollection { @MainActor static var path: Reference
 extension Commitment: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Commitment]> { \.commitments } }
 extension StoredPhoto: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [StoredPhoto]> { \.photos } }
 extension WidgetDesign: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [WidgetDesign]> { \.designs } }
+extension Departure: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Departure]> { \.departures } }
+extension LastTime: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [LastTime]> { \.lastTimes } }
+extension StoredThing: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [StoredThing]> { \.things } }
 extension Countdown: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Countdown]> { \.countdowns } }
 
 /// Zentraler Zustand der App. Oberflächen lesen hier und ändern Daten ausschließlich über
@@ -55,6 +58,9 @@ final class AppModel {
     var commitments: [Commitment] = []
     var photos: [StoredPhoto] = []
     var designs: [WidgetDesign] = []
+    var departures: [Departure] = []
+    var lastTimes: [LastTime] = []
+    var things: [StoredThing] = []
     private(set) var settings = AppSettings()
 
     let router = Router()
@@ -115,10 +121,13 @@ final class AppModel {
         commitments = store.load(Commitment.self).sorted { ($0.time, $0.title) < ($1.time, $1.title) }
         photos = store.load(StoredPhoto.self)
         designs = store.load(WidgetDesign.self).sorted { $0.name < $1.name }
+        departures = store.load(Departure.self)
+        lastTimes = store.load(LastTime.self)
+        things = store.load(StoredThing.self)
         Haptics.appearance = settings.appearance
         if storedSettings == nil {
             settings.adoptNewStandards(isNew: true)
-        } else if settings.dashboardRevision < 3 || settings.appearanceRevision < 1 {
+        } else if settings.dashboardRevision < AppSettings.currentDashboard || settings.appearanceRevision < 1 {
             updateSettings { $0.adoptNewStandards(isNew: false) }
         }
     }
@@ -216,6 +225,7 @@ final class AppModel {
         input.therapy = settings.therapyEnabled ? sessions : []
         input.commitments = commitments
         input.countdowns = countdowns
+        input.departures = departures
         input.timers = timers.filter { $0.phase == .running && !alarmService.covers($0) }
         input.preferences = settings.notificationPreferences
         input.discreetTherapy = settings.discreetTherapy
@@ -335,6 +345,7 @@ final class Router {
         case reminder(Reminder), event(PlannerEvent), alarm(AlarmDefinition), timer, shopping(UUID?), routine(Routine)
         case therapy(TherapySession), assistant, runRoutine(UUID)
         case countdown(Countdown), breathing, grove, commitment(Commitment), design(WidgetDesign)
+        case shoppingList(ShoppingList), departure(Departure), runDeparture(UUID), lastTime(LastTime), storedThing(StoredThing), evening
         var id: String {
             switch self {
             case .reminder(let r): "reminder-\(r.id)"
@@ -350,12 +361,20 @@ final class Router {
             case .commitment(let c): "commitment-\(c.id)"
             case .design(let d): "design-\(d.id)"
             case .grove: "grove"
+            case .shoppingList(let l): "shoppingList-\(l.id)"
+            case .departure(let d): "departure-\(d.id)"
+            case .runDeparture(let id): "runDeparture-\(id)"
+            case .lastTime(let t): "lastTime-\(t.id)"
+            case .storedThing(let t): "thing-\(t.id)"
+            case .evening: "evening"
             case .runRoutine(let id): "run-\(id)"
             }
         }
     }
 
     var tab: Tab = .today
+    /// Das zentrale Plus ist aufgeklappt.
+    var isAdding = false
     var alarmSection = 0
     var listSection = 0
     var plannerDay = Day(.now)

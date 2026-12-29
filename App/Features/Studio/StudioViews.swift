@@ -166,7 +166,9 @@ struct DesignEditor: View {
             Section("Hintergrund") {
                 Picker("Art", selection: $design.background) { ForEach(WidgetDesign.Background.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
                 if design.background == .photo {
-                    PhotoField(photoID: $design.photoID, focus: $design.photoFocus, draft: $draft)
+                    PhotoField(photoID: $design.photoID, crop: $design.crop, draft: $draft, frames: WidgetSize.allCases.map { size in
+                        CropFrame(title: size.title, size: size.points, face: AnyView(PhotoShade(dim: design.dim).overlay { DesignForeground(design: design, snapshot: snapshot, date: .now, size: size).padding(16).dynamicTypeSize(...DynamicTypeSize.xxxLarge) }))
+                    })
                     LabeledContent("Abdunkeln") { Slider(value: $design.dim, in: 0...0.8) { Text("Abdunkeln") }.frame(maxWidth: 200) }
                 }
                 if design.background != .photo { ColorField(title: design.background == .gradient ? "Erste Farbe" : "Farbe", hex: $design.colorHex) }

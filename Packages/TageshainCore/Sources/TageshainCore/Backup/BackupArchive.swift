@@ -78,6 +78,9 @@ public enum BackupArchive {
         case .commitment: return ok(Commitment.self)
         case .photo: return ok(StoredPhoto.self)
         case .widgetDesign: return ok(WidgetDesign.self)
+        case .departure: return ok(Departure.self)
+        case .lastTime: return ok(LastTime.self)
+        case .storedThing: return ok(StoredThing.self)
         }
     }
 

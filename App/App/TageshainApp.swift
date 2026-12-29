@@ -79,6 +79,7 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In Viertelstunden, damit die App nicht jede Minute neu gezeichnet wird.
     @State private var hour = RootView.quarter(.now)
+    @State private var isLaunching = LaunchView.isWanted
 
     private static func quarter(_ date: Date) -> Double { (Sky.hour(of: date) * 4).rounded(.down) / 4 }
 
@@ -87,15 +88,19 @@ struct RootView: View {
         @Bindable var router = model.router
         let theme = Theme(appearance: model.settings.appearance, reduceMotion: reduceMotion, hour: router.previewHour ?? hour, showsNature: model.settings.easterEggs && model.settings.natureMode)
         ZStack {
-            if model.settings.hasOnboarded { tabs(router) } else { OnboardingView() }
+            if model.settings.hasOnboarded { tabs(router).simpleSize(model.settings.simpleMode).accessibilityHidden(router.isAdding) } else { OnboardingView() }
+            if router.isAdding { AddPanel().simpleSize(model.settings.simpleMode).transition(.opacity) }
             FallingLeaves(trigger: model.celebration).ignoresSafeArea()
             ToastOverlay()
             if model.settings.locksApp && !model.lock.isUnlocked { LockView() } else if phase != .active && hidesContent { PrivacyCover() }
+            if isLaunching { LaunchView { isLaunching = false } }
         }
+        .animation(theme.animation, value: router.isAdding)
+        .animation(theme.animation, value: model.settings.simpleMode)
         .environment(\.theme, theme)
         .tint(theme.accent)
         .preferredColorScheme(theme.colorScheme)
-        .sheet(item: $router.sheet) { SheetContent(sheet: $0).modifier(PreviewHost(isActive: true, isNested: true)).environment(\.theme, theme).tint(theme.accent).preferredColorScheme(theme.colorScheme) }
+        .sheet(item: $router.sheet) { SheetContent(sheet: $0).simpleSize(model.settings.simpleMode).modifier(PreviewHost(isActive: true, isNested: true)).environment(\.theme, theme).tint(theme.accent).preferredColorScheme(theme.colorScheme) }
         .modifier(PreviewHost(isActive: router.sheet == nil))
         .task(id: phase) {
             while phase == .active, !Task.isCancelled {
@@ -134,16 +139,19 @@ struct RootView: View {
 
     private func tabs(_ router: Router) -> some View {
         @Bindable var router = router
-        return TabView(selection: $router.tab) {
-            Tab(Router.Tab.today.title, systemImage: Router.Tab.today.symbol, value: .today) { DashboardView() }
-            Tab(Router.Tab.planner.title, systemImage: Router.Tab.planner.symbol, value: .planner) { PlannerView() }
+        let isSimple = model.settings.simpleMode
+        // Im einfachen Modus gehört die Planung zur Heute-Seite; Links in die Planung landen dort beim richtigen Tag.
+        let selection = Binding(get: { isSimple && router.tab == .planner ? .today : router.tab }, set: { router.tab = $0 })
+        return TabView(selection: selection) {
+            Tab(Router.Tab.today.title, systemImage: Router.Tab.today.symbol, value: Router.Tab.today) { if isSimple { SimpleTodayView() } else { DashboardView() } }
+            if !isSimple { Tab(Router.Tab.planner.title, systemImage: Router.Tab.planner.symbol, value: Router.Tab.planner) { PlannerView() } }
             Tab(Router.Tab.alarms.title, systemImage: Router.Tab.alarms.symbol, value: .alarms) { ClockView() }
             Tab(Router.Tab.lists.title, systemImage: Router.Tab.lists.symbol, value: .lists) { ListsView() }
             Tab(Router.Tab.more.title, systemImage: Router.Tab.more.symbol, value: .more) { MoreView() }
         }
         .tabViewStyle(.sidebarAdaptable)
         // In der endlosen Zeitleiste würde die Leiste sonst fast immer eingeklappt bleiben.
-        .tabBarMinimizeBehavior(router.tab == .planner ? .never : .onScrollDown)
+        .tabBarMinimizeBehavior(router.tab == .planner || isSimple ? .never : .onScrollDown)
     }
 }
 
@@ -164,6 +172,12 @@ struct SheetContent: View {
         case .commitment(let c): CommitmentEditor(item: c)
         case .design(let d): DesignEditor(design: d)
         case .grove: GroveView()
+        case .shoppingList(let l): ShoppingListEditor(list: l)
+        case .departure(let d): DepartureEditor(item: d)
+        case .runDeparture(let id): DepartureView(id: id)
+        case .lastTime(let t): LastTimeEditor(item: t)
+        case .storedThing(let t): ThingEditor(item: t)
+        case .evening: EveningView()
         case .runRoutine(let id): RoutineRunView(routineID: id)
         }
     }

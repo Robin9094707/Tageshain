@@ -120,15 +120,15 @@ import Testing
         old.dashboard = [.reminders, .progress]
         try store.save([old])
         let model = AppModel(store: store)
-        #expect(model.settings.dashboard == [.reminders, .progress, .countdown, .grove, .commitments])
+        #expect(model.settings.dashboard == [.departure, .evening, .reminders, .progress, .countdown, .grove, .commitments, .lastTime])
         model.updateSettings { $0.dashboard.removeAll { $0 == .grove } }
-        #expect(AppModel(store: store).settings.dashboard == [.reminders, .progress, .countdown, .commitments])
+        #expect(AppModel(store: store).settings.dashboard == [.departure, .evening, .reminders, .progress, .countdown, .commitments, .lastTime])
         // Wer schon die letzte Version hatte, bekommt nur die neue Karte.
         let second = try RecordStore(url: nil)
         old.dashboard = [.reminders, .countdown]
         old.dashboardRevision = 1
         try second.save([old])
-        #expect(AppModel(store: second).settings.dashboard == [.reminders, .countdown, .commitments])
+        #expect(AppModel(store: second).settings.dashboard == [.departure, .evening, .reminders, .countdown, .commitments, .lastTime])
         var c = Countdown()
         c.title = "Urlaub"
         c.day = model.today.adding(3)
@@ -154,6 +154,63 @@ import Testing
         model.lock.isUnlocked = true
         model.showPendingTarget()
         #expect(model.router.sheet?.id == Router.Sheet.breathing.id && model.router.pendingAction == nil)
+    }
+
+    /// Der einfache Modus blendet nur aus: Nach dem Zurückschalten ist alles unverändert.
+    @Test func simpleModeKeepsEverything() throws {
+        let store = try RecordStore(url: nil)
+        let model = AppModel(store: store)
+        model.updateSettings { $0.quickActions = [.timer]; $0.dashboard = [.grove, .progress] }
+        var routine = Routine()
+        routine.name = "Morgen"
+        model.save(routine)
+        let before = model.settings
+        model.updateSettings { $0.simpleMode = true }
+        #expect(AppModel(store: store).settings.simpleMode && AppModel(store: store).routines.count == 1)
+        model.updateSettings { $0.simpleMode = false }
+        #expect(model.settings == before)
+    }
+
+    /// Das Plus übernimmt den gezeigten Tag, die Schnellaktion bleibt bei heute.
+    @Test func plusUsesTheShownDay() throws {
+        let model = try openModel()
+        let day = model.today.adding(3)
+        model.router.tab = .planner
+        model.router.plannerDay = day
+        model.router.isAdding = true
+        model.add(.event)
+        guard case .event(let e) = model.router.sheet else { Issue.record("Kein Termin"); return }
+        #expect(e.day == day && !model.router.isAdding)
+        model.add(.alarm)
+        guard case .alarm(let a) = model.router.sheet else { Issue.record("Kein Wecker"); return }
+        #expect(a.onceDay == day && !a.isTemporary)
+        model.router.tab = .lists
+        model.add(.reminder)
+        guard case .reminder(let r) = model.router.sheet else { Issue.record("Keine Erinnerung"); return }
+        #expect(r.dueDay == model.today)
+    }
+
+    /// Neue Bereiche überstehen einen Neustart; Bilder von Gegenständen gelangen nie in die Widgets.
+    @Test func practicalRecordsPersist() throws {
+        let store = try RecordStore(url: nil)
+        let model = AppModel(store: store)
+        var d = model.newDeparture(on: model.today.adding(1))
+        d.title = "Bahnhof"
+        model.save(d)
+        var t = LastTime(title: "Filter", symbol: "wind")
+        t.mark(model.today)
+        model.save(t)
+        let photo = StoredPhoto()
+        var thing = StoredThing(title: "Reisepass", place: "Schublade")
+        thing.photoID = photo.id
+        model.save(thing, photo: photo)
+        let again = AppModel(store: store)
+        #expect(again.departures.map(\.title) == ["Bahnhof"] && again.lastTimes.first?.last == model.today && again.things.first?.place == "Schublade")
+        #expect(again.timeline(on: model.today.adding(1)).contains { $0.source == .departure })
+        let text = String(decoding: try JSONEncoder().encode(again.makeSnapshot(showTitles: true)), as: UTF8.self)
+        #expect(!text.contains("Reisepass") && !text.contains(photo.id.uuidString) && !text.contains("Filter"))
+        again.remove(again.things[0])
+        #expect(again.photos.isEmpty)
     }
 
     /// Ein ersetztes Kopfbild verschwindet, ein noch genutztes bleibt.

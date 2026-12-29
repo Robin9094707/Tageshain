@@ -13,6 +13,7 @@ enum DemoData {
             $0.therapyEnabled = true
             $0.therapyIntroSeen = true
             $0.dashboard = DashboardCard.allCases
+            $0.simpleMode = ProcessInfo.processInfo.arguments.contains("-simple")
         }
         var paper = Reminder(title: "Unterlagen abgeben", dueDay: today, dueTime: TimeOfDay(23, 30))
         paper.priority = .high
@@ -90,6 +91,21 @@ enum DemoData {
         design.name = "Konzertabend"
         model.save(design)
         model.save([concert, birthday])
+        var dentist = Departure()
+        dentist.title = "Zahnarzt"
+        let arrival = Date.now.addingTimeInterval(70 * 60)
+        dentist.day = Day(arrival)
+        dentist.arrival = TimeOfDay(arrival)
+        dentist.steps = Array(Departure.suggestions[0...1]) + [Departure.suggestions[3]]
+        model.save(dentist)
+        var linen = LastTime.suggestions[0], hair = LastTime.suggestions[3]
+        for offset in [-44, -30, -15] { linen.mark(today.adding(offset)) }
+        for offset in [-120, -75, -31] { hair.mark(today.adding(offset)) }
+        model.save([linen, hair])
+        var book = StoredThing(title: "Bohrmaschine", place: "Keller", symbol: "wrench.and.screwdriver.fill")
+        book.lentTo = "Kim"
+        book.lentDay = today.adding(-9)
+        model.save([StoredThing(title: "Reisepass", place: "Schreibtisch, oberste Schublade", symbol: "book.closed.fill"), book])
         // Erledigtes aus dieser und der letzten Woche für den Hain.
         model.save([0, 0, 1, 1, 1, 3, 3, 4, 6].map { offset in
             var r = Reminder(title: "Erledigt \(offset)")

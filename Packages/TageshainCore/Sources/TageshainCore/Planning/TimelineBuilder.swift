@@ -2,7 +2,7 @@ import Foundation
 
 /// Ein Eintrag der Zeitleiste, unabhängig davon, woher er stammt.
 public struct TimelineItem: Hashable, Identifiable, Sendable {
-    public enum Source: String, Hashable, Sendable { case event, reminder, alarm, routine, commitment, therapy }
+    public enum Source: String, Hashable, Sendable { case event, reminder, alarm, routine, commitment, therapy, departure }
     public var id: String { "\(source.rawValue)-\(sourceID)" }
     public var source: Source
     public var sourceID: UUID
@@ -15,6 +15,17 @@ public struct TimelineItem: Hashable, Identifiable, Sendable {
     /// 0 = Zeitpunkt ohne Dauer.
     public var minutes = 0
     public var isDone = false
+
+    public init(source: Source, sourceID: UUID, title: String, symbol: String, colorHex: String? = nil, start: Int? = nil, minutes: Int = 0, isDone: Bool = false) {
+        self.source = source
+        self.sourceID = sourceID
+        self.title = title
+        self.symbol = symbol
+        self.colorHex = colorHex
+        self.start = start
+        self.minutes = minutes
+        self.isDone = isDone
+    }
 
     public var end: Int { (start ?? 0) + minutes }
     public var timeText: String {
@@ -31,6 +42,7 @@ public enum TimelineBuilder {
         public var routines: [Routine] = []
         public var commitments: [Commitment] = []
         public var therapy: [TherapySession] = []
+        public var departures: [Departure] = []
         public init() {}
     }
 
@@ -62,6 +74,11 @@ public enum TimelineBuilder {
         }
         for s in input.therapy where s.occurs(on: day, calendar: calendar) {
             result.append(TimelineItem(source: .therapy, sourceID: s.id, title: s.title, symbol: "person.2.fill", start: s.start.minutes, minutes: s.durationMinutes))
+        }
+        for d in input.departures where d.recurrence.occurs(on: day, start: d.day, calendar: calendar) || (!d.recurrence.repeats && d.day == day) {
+            // Beginnt die Vorbereitung am Vortag, zeigt der Tag selbst sie ab Mitternacht.
+            let start = max(0, d.arrival.minutes - d.totalMinutes)
+            result.append(TimelineItem(source: .departure, sourceID: d.id, title: d.title.isEmpty ? "Losgehen" : d.title, symbol: d.symbol, colorHex: d.colorHex, start: start, minutes: d.arrival.minutes - start))
         }
         return result.sorted { ($0.start ?? -1, $0.title, $0.id) < ($1.start ?? -1, $1.title, $1.id) }
     }

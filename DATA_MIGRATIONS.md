@@ -17,7 +17,7 @@ Eine neue Art (`RecordKind`) braucht keine Tabellenänderung. Bilder (`photo`) l
 
 Neue Karten der Heute-Ansicht werden über `dashboardRevision` genau einmal ergänzt. Danach zählt nur, was der Benutzer eingestellt hat.
 
-Neue Standards für Anordnung und Design übernimmt `AppSettings.adoptNewStandards` ebenfalls genau einmal (`dashboardRevision` 3, `appearanceRevision` 1): die neue Anordnung nur bei unveränderter alter Anordnung, das Design „Tageszeit“ nur anstelle von „Tageshain Original“. Alles andere bleibt, wie es war.
+Neue Standards für Anordnung und Design übernimmt `AppSettings.adoptNewStandards` ebenfalls genau einmal (`dashboardRevision` 4, `appearanceRevision` 1): die neue Anordnung nur bei unveränderter alter Anordnung, das Design „Tageszeit“ nur anstelle von „Tageshain Original“. Alles andere bleibt, wie es war.
 
 ## Wenn etwas schiefgeht
 - Nicht lesbare Einträge bleiben gespeichert, werden unter „Datenschutz & Sicherung“ gemeldet und sind in jeder Sicherung enthalten.
@@ -29,3 +29,4 @@ Format 1: JSON mit `StoredItem`-Einträgen. `Packages/TageshainCore/Tests/…/Fi
 | Version | Schema | Sicherungsformat | Änderung |
 | --- | --- | --- | --- |
 | 1.0.0 | V1 | 1 | Erste Version |
+| 1.1.0 | V1 | 1 | Neue Arten `departure`, `lastTime`, `storedThing`; neue Felder mit Standardwert bzw. optional (`simpleMode`, `photoZoom`, `photoFocusX` u. a.). Schnellaktionen entfallen einmalig von der Startseite, sofern nie angepasst |

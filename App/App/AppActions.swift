@@ -342,6 +342,7 @@ extension AppModel {
         case "therapy": openMore(.therapy)
         case "commitments": openMore(.commitments)
         case "countdowns": openMore(.countdowns)
+        case "departures": openMore(.departures)
         case "studio": openMore(.studio)
         default: router.tab = .today
         }
@@ -437,8 +438,7 @@ extension AppModel {
         try? folder.setResourceValues(values)
         for name in present.subtracting(wanted) { try? files.removeItem(at: folder.appending(path: name + ".jpg")) }
         for photo in photos where wanted.subtracting(present).contains(photo.id.uuidString) {
-            // Widgets haben wenig Speicher, deshalb eine kleinere Fassung.
-            try? PhotoTool.jpeg(from: photo.jpeg, maxPixel: 800)?.write(to: folder.appending(path: "\(photo.id.uuidString).jpg"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try? PhotoTool.jpeg(from: photo.jpeg, maxPixel: 1400)?.write(to: folder.appending(path: "\(photo.id.uuidString).jpg"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
     }
 

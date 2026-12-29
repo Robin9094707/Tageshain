@@ -21,11 +21,7 @@ struct CommitmentCard: View {
     var body: some View {
         let due = model.commitmentsDue(on: model.today)
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                CardHeader(title: "Dranbleiben", symbol: "checkmark.seal.fill")
-                Spacer()
-                Button("Vorhaben hinzufügen", systemImage: "plus.circle.fill") { Haptics.play(.tap); model.router.sheet = .commitment(model.newCommitment()) }.labelStyle(.iconOnly).font(.title3)
-            }
+            CardHeader(title: "Dranbleiben", symbol: "checkmark.seal.fill")
             if due.isEmpty {
                 Text(model.commitments.isEmpty ? "Etwas, das du regelmäßig schaffen möchtest? Tageshain fragt freundlich nach." : "Heute steht nichts an.").font(.subheadline).foregroundStyle(.secondary)
             }

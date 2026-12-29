@@ -6,6 +6,8 @@ struct EventEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsDelete = false
+    @State private var showsAll = false
+    private var isSimple: Bool { model.settings.simpleMode && !showsAll }
     static let waste = [("Restmüll", "#5A6B7B"), ("Biomüll", "#8A6A4F"), ("Papier", "#3B6FB5"), ("Gelbe Tonne", "#E8A33D"), ("Sperrmüll", "#C4506A")]
 
     private var exists: Bool { model.events.contains { $0.id == event.id } }
@@ -23,7 +25,7 @@ struct EventEditor: View {
                         }
                     }.scrollIndicators(.hidden)
                 }
-                Picker("Art", selection: $event.style) { ForEach(PlannerEvent.Style.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
+                if !isSimple { Picker("Art", selection: $event.style) { ForEach(PlannerEvent.Style.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } } }
             }
             Section("Zeit") {
                 Toggle("Ganztägig", isOn: $event.isAllDay)
@@ -40,9 +42,10 @@ struct EventEditor: View {
             Section("Wiederholung") { RecurrenceEditor(rule: $event.recurrence, start: event.day) }
             Section("Erinnerung") {
                 LeadTimePicker(minutes: $event.leadMinutes, atStart: "Zu Beginn")
-                Toggle("Am Vorabend erinnern", isOn: $event.eveningBefore)
-                if event.eveningBefore { TimeField(title: "Uhrzeit am Vorabend", time: $event.eveningTime) }
+                if !isSimple { Toggle("Am Vorabend erinnern", isOn: $event.eveningBefore) }
+                if !isSimple, event.eveningBefore { TimeField(title: "Uhrzeit am Vorabend", time: $event.eveningTime) }
             }
+            if isSimple { MoreOptionsButton(showsAll: $showsAll) } else {
             Section("Verknüpfungen") {
                 Picker("Routine", selection: $event.routineID) {
                     Text("Keine").tag(UUID?.none)
@@ -70,6 +73,7 @@ struct EventEditor: View {
                 OptionalColorField(hex: $event.colorHex, fallback: "#3B6FB5")
                 TextField("Ort", text: $event.location)
                 TextField("Notizen", text: $event.notes, axis: .vertical).lineLimit(3...8)
+            }
             }
             if exists {
                 Section { Button("Löschen", systemImage: "trash", role: .destructive) { confirmsDelete = true } }

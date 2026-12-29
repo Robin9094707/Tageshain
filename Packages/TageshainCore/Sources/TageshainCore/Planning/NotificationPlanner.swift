@@ -1,7 +1,7 @@
 import Foundation
 
 public enum NotificationKind: String, Codable, CaseIterable, Identifiable, Sendable {
-    case reminder, event, routine, therapy, therapySegment, timer, shopping, location, household, commitment, countdown
+    case reminder, event, routine, therapy, therapySegment, timer, shopping, location, household, commitment, countdown, departure
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -16,6 +16,7 @@ public enum NotificationKind: String, Codable, CaseIterable, Identifiable, Senda
         case .household: "Haushalt & Müllabfuhr"
         case .commitment: "Dranbleiben"
         case .countdown: "Vorfreude"
+        case .departure: "Losgehen"
         }
     }
 }
@@ -48,6 +49,7 @@ public struct NotificationInput: Sendable {
     public var therapy: [TherapySession] = []
     public var commitments: [Commitment] = []
     public var countdowns: [Countdown] = []
+    public var departures: [Departure] = []
     /// Timer ohne AlarmKit-Alarm.
     public var timers: [TimerItem] = []
     public var preferences: [String: NotificationPreference] = [:]
@@ -167,6 +169,20 @@ public enum NotificationPlanner {
             guard let day = c.next(from: today) else { continue }
             add(.countdown, c.id, day.adding(-1).date(at: input.allDayTime, timeZone: timeZone), c.title, "Morgen ist es so weit.")
             add(.countdown, c.id, day.date(at: min(input.allDayTime, c.time ?? input.allDayTime), timeZone: timeZone), c.title, "Heute ist es so weit.")
+        }
+
+        for d in input.departures where d.notifies {
+            // Alle Schritte nur für die nächsten Tage, damit andere Mitteilungen Platz behalten.
+            for day in Day.range(today, d.recurrence.repeats ? today.adding(3) : today.adding(horizonDays)) where d.recurrence.repeats ? d.recurrence.occurs(on: day, start: d.day, calendar: calendar) : d.day == day {
+                let leave = TimeOfDay(d.leaveDate(on: day, timeZone: timeZone), timeZone: timeZone).text
+                for m in d.moments(on: day, timeZone: timeZone) {
+                    switch m.role {
+                    case .step(let id): if !d.isChecked(id, on: day) { add(.departure, d.id, m.start, m.title, "Losgehen um \(leave) Uhr, \(d.title)") }
+                    case .leave: add(.departure, d.id, m.start, "Jetzt losgehen", "\(d.title) um \(d.arrival.text) Uhr")
+                    case .arrive: break
+                    }
+                }
+            }
         }
 
         for t in input.timers where t.phase == .running {

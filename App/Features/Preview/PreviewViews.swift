@@ -85,7 +85,7 @@ struct ContentPreview: View {
         }
         .foregroundStyle(.white).padding(20).frame(maxWidth: .infinity, minHeight: 110, alignment: .bottomLeading)
         .background {
-            if let photo = info.photo { FocusedPhoto(image: photo, focus: 0.5).overlay(.black.opacity(0.4)) } else {
+            if let photo = info.photo { FocusedPhoto(image: photo, crop: PhotoCrop()).overlay(.black.opacity(0.4)) } else {
                 LinearGradient(colors: [info.color, info.color.mix(with: .black, by: 0.35)], startPoint: .topLeading, endPoint: .bottomTrailing)
             }
         }
@@ -135,6 +135,11 @@ struct ContentPreview: View {
             guard let c = model.countdowns.first(where: { $0.id == target.id }) else { break }
             i.kind = "Vorfreude"; i.title = c.title; i.symbol = c.symbol; i.color = Color(hex: c.colorHex); i.photo = model.photo(c.photoID)
             if let face = c.display(now: .now) { i.rows.append(("gift", face.value == "0" ? face.label : "Noch \(face.value) \(face.label)")) }
+        case .departure:
+            guard let d = model.departures.first(where: { $0.id == target.id }) else { break }
+            i.kind = "Losgehen"; i.title = d.title; i.symbol = d.symbol; i.color = Color(hex: d.colorHex)
+            i.rows.append(("figure.walk", "Losgehen um \(TimeOfDay(d.leaveDate(on: target.day)).text) Uhr"))
+            i.rows.append(("mappin", "Ankommen um \(d.arrival.text) Uhr"))
         case .commitment: break
         }
         return i
@@ -159,7 +164,7 @@ struct ContentPreview: View {
             if let r = model.routines.first(where: { $0.id == target.id }), !r.steps.isEmpty, canOpen {
                 primary(r.run == nil ? "Jetzt starten" : "Fortsetzen", "play.fill", dismisses: false) { model.startRoutine(r.id); Haptics.play(.toggle); open() }
             }
-        case .therapy, .therapySegment, .timer, .shopping, .location, .countdown, .commitment: EmptyView()
+        case .therapy, .therapySegment, .timer, .shopping, .location, .countdown, .commitment, .departure: EmptyView()
         }
         if canOpen, target.kind != .routine { secondary("Öffnen", "arrow.up.forward.app") { model.router.contentAfterPreview = target } }
         if canOpen, target.kind == .routine { secondary("Bearbeiten", "pencil") { if let r = model.routines.first(where: { $0.id == target.id }) { Task { try? await Task.sleep(for: .seconds(0.6)); if model.router.sheet == nil { model.router.sheet = .routine(r) } } } } }

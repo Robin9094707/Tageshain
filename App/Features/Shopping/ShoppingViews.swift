@@ -36,7 +36,7 @@ struct ShoppingListsView: View {
                 }.scrollContentBackground(.hidden).contentMargins(.bottom, 80)
             }
         }
-        .overlay(alignment: .bottomTrailing) { FloatingAddButton(label: "Einkaufsliste hinzufügen") { var l = ShoppingList(name: ""); l.createdAt = .now; editing = l } }
+        .overlay(alignment: .bottomTrailing) { PlusButton() }
         .toolbar { ToolbarItem { Button(showsArchive ? "Aktive Listen" : "Archiv", systemImage: showsArchive ? "cart" : "archivebox") { showsArchive.toggle() } } }
         .sheet(item: $editing) { ShoppingListEditor(list: $0) }
     }

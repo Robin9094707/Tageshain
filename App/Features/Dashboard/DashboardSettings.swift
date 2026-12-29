@@ -44,7 +44,8 @@ struct DashboardSettings: View {
             Section("Kopfbereich") {
                 Picker("Stil", selection: model.binding(\.header)) { ForEach(AppSettings.HeaderStyle.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
                 if s.header == .photo {
-                    PhotoField(photoID: Binding(get: { s.headerPhotoID }, set: { if $0 == nil { model.setHeaderPhoto(nil) } }), focus: model.binding(\.headerPhotoFocus), draft: $headerDraft)
+                    PhotoField(photoID: Binding(get: { s.headerPhotoID }, set: { if $0 == nil { model.setHeaderPhoto(nil) } }), crop: Binding(get: { model.settings.headerCrop }, set: { new in model.updateSettings { $0.headerCrop = new } }), draft: $headerDraft,
+                               frames: [CropFrame(title: "Startseite", size: CGSize(width: 362, height: 206), face: AnyView(DashboardHeader.shade.overlay(alignment: .topLeading) { Text(verbatim: model.greeting(at: .now)).font(.title.bold()).foregroundStyle(.white).padding(18) }))])
                         .buttonStyle(.borderless)
                 }
                 if s.header == .landscape || s.header == .photo { Toggle("Als Nächstes anzeigen", isOn: model.binding(\.headerShowsNext)) }

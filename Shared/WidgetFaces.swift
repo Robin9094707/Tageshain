@@ -13,17 +13,34 @@ extension WidgetDesign.Lettering {
     var design: Font.Design { switch self { case .rounded: .rounded; case .standard: .default; case .serif: .serif; case .mono: .monospaced } }
 }
 
-/// Füllt die Fläche mit einem Bild; der senkrechte Ausschnitt ist wählbar.
+/// Füllt die Fläche mit dem gewählten Bildausschnitt.
 struct FocusedPhoto: View {
     let image: UIImage
-    let focus: Double
+    let crop: PhotoCrop
     var body: some View {
         GeometryReader { geo in
-            let scale = max(geo.size.width / max(image.size.width, 1), geo.size.height / max(image.size.height, 1))
-            let w = image.size.width * scale, h = image.size.height * scale
-            Image(uiImage: image).resizable().widgetAccentedRenderingMode(.fullColor).frame(width: w, height: h).offset(x: (geo.size.width - w) / 2, y: (geo.size.height - h) * focus)
+            let r = crop.layout(image: image.size, in: geo.size)
+            if Self.isWidget, geo.size.width > 1, geo.size.height > 1 {
+                Image(uiImage: cut(r, geo.size)).resizable().widgetAccentedRenderingMode(.fullColor)
+            } else { Image(uiImage: image).resizable().widgetAccentedRenderingMode(.fullColor).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
         }.clipped().accessibilityHidden(true)
     }
+
+    private static let isWidget = Bundle.main.bundlePath.hasSuffix(".appex")
+
+    /// iOS verwirft Widgets mit zu großen Bildern. Deshalb kommt dort nur der sichtbare Teil in passender Größe an.
+    private func cut(_ r: CGRect, _ size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = min(3, (900_000 / (size.width * size.height)).squareRoot())
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: r) }
+    }
+}
+
+/// Abdunklung eines Bildes, damit die Schrift lesbar bleibt.
+struct PhotoShade: View {
+    let dim: Double
+    var body: some View { LinearGradient(colors: [.black.opacity(dim * 0.5), .black.opacity(dim)], startPoint: .top, endPoint: .bottom) }
 }
 
 struct DesignBackground: View {
@@ -35,8 +52,7 @@ struct DesignBackground: View {
         let first = Color(hex: design.colorHex), second = Color(hex: design.secondHex)
         switch design.background {
         case .photo where photo != nil:
-            FocusedPhoto(image: photo!, focus: design.photoFocus)
-                .overlay { LinearGradient(colors: [.black.opacity(design.dim * 0.5), .black.opacity(design.dim)], startPoint: .top, endPoint: .bottom) }
+            FocusedPhoto(image: photo!, crop: design.crop).overlay { PhotoShade(dim: design.dim) }
         case .landscape: Landscape(hour: Sky.hour(of: date), accent: first, hills: 0.3)
         case .plain: Color(.secondarySystemGroupedBackground)
         case .gradient, .photo:
@@ -163,12 +179,13 @@ struct DesignPreview: View {
 
 /// Countdown als großes Bild- oder Farbfeld; Karte in der App und Fläche im Widget.
 struct CountdownBackground: View {
+    static var shade: LinearGradient { LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.62)], startPoint: .top, endPoint: .bottom) }
     let countdown: Countdown
     let photo: UIImage?
     var body: some View {
         let color = Color(hex: countdown.colorHex)
         if let photo {
-            FocusedPhoto(image: photo, focus: countdown.photoFocus).overlay { LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.62)], startPoint: .top, endPoint: .bottom) }
+            FocusedPhoto(image: photo, crop: countdown.crop).overlay { Self.shade }
         } else {
             LinearGradient(colors: [color.mix(with: .white, by: 0.12), color.mix(with: .black, by: 0.28)], startPoint: .topLeading, endPoint: .bottomTrailing)
                 .overlay(alignment: .topTrailing) { Image(systemName: countdown.symbol).font(.system(size: 90)).foregroundStyle(.white.opacity(0.13)).rotationEffect(.degrees(-12)).offset(x: 18, y: -8) }

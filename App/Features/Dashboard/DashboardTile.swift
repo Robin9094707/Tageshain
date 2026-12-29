@@ -46,7 +46,7 @@ struct DashboardTile: View {
             }
             .card()
         }
-        .buttonStyle(.plain).accessibilityElement(children: .combine)
+        .buttonStyle(.soft).accessibilityElement(children: .combine)
     }
 
     private func ratio(_ done: Int, _ total: Int) -> Double { total == 0 ? 0 : Double(done) / Double(total) }
@@ -97,6 +97,15 @@ struct DashboardTile: View {
         case .grove:
             let week = model.grove(containing: today)
             return Face(value: "\(week.total)", detail: "Diese Woche erledigt") { router.sheet = .grove }
+        case .departure:
+            let next = model.nextDeparture
+            return Face(value: next.map { TimeOfDay($0.item.leaveDate(on: $0.day)).text } ?? "–", detail: next?.item.title ?? "Nichts geplant") { if let next { router.sheet = .runDeparture(next.item.id) } else { model.openMore(.departures) } }
+        case .evening:
+            let open = model.dueTodayReminders.count
+            return Face(value: open == 0 ? "Ruhe" : "\(open) offen", detail: "Abendblick") { router.sheet = .evening }
+        case .lastTime:
+            let first = model.sortedLastTimes.first
+            return Face(value: first?.ago(on: today) ?? "–", detail: first?.title ?? "Zuletzt gemacht", progress: first?.progress(on: today).map { min($0, 1) }) { model.openMore(.lastTimes) }
         case .commitments:
             let due = model.commitmentsDue(on: today)
             let done = due.filter { $0.state(on: today, calendar: model.workCalendar) == .done }.count

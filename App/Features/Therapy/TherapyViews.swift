@@ -144,6 +144,7 @@ struct TherapyEditor: View {
     @State var session: TherapySession
     @Environment(AppModel.self) private var model
     @State private var newTask = ""
+    @State private var showsAll = false
 
     var body: some View {
         EditorFrame(title: "Therapietermin", onSave: save) {
@@ -155,6 +156,7 @@ struct TherapyEditor: View {
                 RecurrenceEditor(rule: $session.recurrence, start: session.day)
                 LeadTimePicker(minutes: $session.leadMinutes, atStart: "Zu Beginn")
             }
+            if model.settings.simpleMode && !showsAll { MoreOptionsButton(showsAll: $showsAll) } else {
             Section("Ort (freiwillig)") {
                 Picker("Art", selection: $session.place) { ForEach(TherapySession.Place.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
                 TextField("Therapeutin oder Therapeut", text: $session.therapist)
@@ -177,6 +179,7 @@ struct TherapyEditor: View {
                     TextField("Neue Aufgabe", text: $newTask).onSubmit(addTask)
                     Button("Hinzufügen", systemImage: "plus.circle.fill", action: addTask).labelStyle(.iconOnly).disabled(newTask.isEmpty)
                 }
+            }
             }
         }
     }

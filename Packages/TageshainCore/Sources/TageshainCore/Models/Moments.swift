@@ -16,6 +16,9 @@ public struct Countdown: Record {
     public var photoID: UUID?
     /// Senkrechter Bildausschnitt: 0 = oben, 1 = unten.
     public var photoFocus = 0.5
+    /// Waagerechter Ausschnitt und Vergrößerung; `nil` = Mitte und volle Größe. Optional, damit alte Widget-Daten lesbar bleiben.
+    public var photoFocusX: Double?
+    public var photoZoom: Double?
     public var unit: Unit = .days
     /// Mitteilung am Tag selbst und am Vortag.
     public var notifies = false

@@ -8,6 +8,7 @@ struct MoreView: View {
         @Bindable var router = model.router
         NavigationStack(path: $router.morePath) {
             List {
+                if model.settings.simpleMode { SimpleMoreSections() } else {
                 Section {
                     if model.settings.assistantEnabled { Button { router.sheet = .assistant } label: { Label("Hain-Assistent", systemImage: "wand.and.stars") } }
                     if model.settings.therapyEnabled { NavigationLink(value: MoreTarget.therapy) { Label("Therapie", systemImage: "person.2") } }
@@ -15,13 +16,7 @@ struct MoreView: View {
                     NavigationLink { WorkCalendarView() } label: { Label("Arbeitstage & Schichten", systemImage: "briefcase") }
                     NavigationLink { PlacesView() } label: { Label("Orte", systemImage: "mappin.and.ellipse") }
                 }
-                Section("Für dich") {
-                    NavigationLink(value: MoreTarget.commitments) { Label("Dranbleiben", systemImage: "checkmark.seal") }
-                    NavigationLink(value: MoreTarget.countdowns) { Label("Vorfreude", systemImage: "gift") }
-                    NavigationLink(value: MoreTarget.studio) { Label("Widget-Werkstatt", systemImage: "square.on.square.squareshape.controlhandles") }
-                    Button { router.sheet = .breathing } label: { Label { Text("Atempause").foregroundStyle(Color.primary) } icon: { Image(systemName: "wind") } }
-                    Button { router.sheet = .grove } label: { Label { Text("Mein Hain").foregroundStyle(Color.primary) } icon: { Image(systemName: "tree") } }
-                }
+                Section("Für dich") { ForYouGrid().listRowInsets(EdgeInsets(top: 14, leading: 8, bottom: 14, trailing: 8)) }
                 Section("Einstellungen") {
                     NavigationLink { AppearanceView() } label: { Label("Erscheinungsbild", systemImage: "paintpalette") }
                     NavigationLink { GeneralSettingsView() } label: { Label("Allgemein & Bereiche", systemImage: "square.grid.2x2") }
@@ -35,6 +30,7 @@ struct MoreView: View {
                     if !model.tips.products.isEmpty { NavigationLink { SupportView() } label: { Label("Tageshain unterstützen", systemImage: "heart") } }
                     NavigationLink { AboutView() } label: { Label("Über Tageshain", systemImage: "info.circle") }
                 }
+                }
             }
             .navigationDestination(for: MoreTarget.self) { target in
                 switch target {
@@ -42,10 +38,44 @@ struct MoreView: View {
                 case .commitments: CommitmentListView()
                 case .countdowns: CountdownListView()
                 case .studio: StudioView()
+                case .departures: DepartureListView()
+                case .lastTimes: LastTimeListView()
+                case .things: ThingListView()
                 }
             }
             .themedForm().navigationTitle("Mehr").task { if model.tips.products.isEmpty { await model.tips.load() } }
         }
+    }
+}
+
+/// Alle persönlichen Bereiche auf einen Blick.
+private struct ForYouGrid: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 14) {
+            tile("Dranbleiben", "checkmark.seal.fill", "#2F8F9D") { push(.commitments) }
+            tile("Vorfreude", "gift.fill", "#7A5BB0") { push(.countdowns) }
+            tile("Losgehen", "figure.walk", "#3B6FB5") { push(.departures) }
+            tile("Zuletzt gemacht", "arrow.trianglehead.counterclockwise", "#3E7D5A") { push(.lastTimes) }
+            tile("Wo liegt’s?", "shippingbox.fill", "#8A6A4F") { push(.things) }
+            tile("Abendblick", "moon.haze.fill", "#6C63C7") { model.router.sheet = .evening }
+            tile("Atempause", "wind", "#3A86B8") { model.router.sheet = .breathing }
+            tile("Mein Hain", "tree.fill", "#3E7D5A") { model.router.sheet = .grove }
+            tile("Widget-Werkstatt", "square.on.square.squareshape.controlhandles", "#C4506A") { push(.studio) }
+        }
+    }
+
+    private func push(_ target: MoreTarget) { model.router.morePath.append(target) }
+
+    private func tile(_ title: String, _ symbol: String, _ hex: String, _ action: @escaping () -> Void) -> some View {
+        Button { Haptics.play(.tap); action() } label: {
+            VStack(spacing: 7) {
+                Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(Color(hex: hex).gradient, in: .circle).accessibilityHidden(true)
+                Text(verbatim: title).font(.caption.weight(.medium)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+            }.frame(maxWidth: .infinity).contentShape(.rect)
+        }.buttonStyle(.soft)
     }
 }
 
@@ -102,6 +132,7 @@ struct AppearanceView: View {
             Section("Gefühl") {
                 NavigationLink { HapticSettingsView() } label: { LabeledContent("Haptik", value: a.haptics ? a.hapticStrength.title : "Aus") }
                 Toggle("Animationen", isOn: model.binding(\.appearance.animations))
+                if a.animations { Toggle("Begrüßung beim Start", isOn: model.binding(\.appearance.launchAnimation)) }
             }
             Section { NavigationLink("Startseite anordnen") { DashboardSettings() } }
         }.themedForm().navigationTitle("Erscheinungsbild")
@@ -133,13 +164,20 @@ private struct DaytimeSection: View {
     }
 }
 
-struct ModuleToggles: View {
+struct TherapyToggle: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         Toggle("Therapieplanung", isOn: Binding(get: { model.settings.therapyEnabled }, set: { on in model.updateSettings {
             $0.therapyEnabled = on
             if on, !$0.dashboard.contains(.therapy) { $0.dashboard.append(.therapy) }
         } }))
+    }
+}
+
+struct ModuleToggles: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        TherapyToggle()
         if model.settings.therapyEnabled { Toggle("Stimmungstagebuch", isOn: model.binding(\.moodEnabled)) }
         Toggle("Haushalt & Müllabfuhr", isOn: model.binding(\.householdEnabled))
         Toggle("Hain-Assistent", isOn: model.binding(\.assistantEnabled))
@@ -155,6 +193,7 @@ struct GeneralSettingsView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         Form {
+            SimpleModeSection()
             Section("Persönlich (freiwillig)") {
                 TextField("Vorname oder Spitzname", text: model.binding(\.nickname))
                 OptionalDayField(title: "Geburtstag hinterlegen", day: model.binding(\.birthday))
@@ -163,6 +202,7 @@ struct GeneralSettingsView: View {
             Section { ModuleToggles() } header: { Text("Bereiche") } footer: { Text("Ausblenden löscht keine Daten.") }
             Section("Planung") {
                 Stepper(model.settings.plannerBuffer == 0 ? "Kein Puffer zwischen Terminen" : "Puffer: \(model.settings.plannerBuffer) Min.", value: model.binding(\.plannerBuffer), in: 0...60, step: 5)
+                TimeField(title: "Abendblick ab", time: model.binding(\.eveningFrom))
                 Stepper("Schlummern: \(model.settings.snoozeMinutes) Min.", value: model.binding(\.snoozeMinutes), in: 5...180, step: 5)
             }
             Section("Verlauf") {

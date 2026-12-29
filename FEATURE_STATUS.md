@@ -1,4 +1,4 @@
-# Funktionsstand 1.0.0
+# Funktionsstand 1.1.0
 
 „Umgesetzt“ bedeutet: im Code vorhanden. Welche Prüfungen bestanden sind, steht unten. Auf einem echten iPhone wurde eine frühere Fassung installiert und gestartet; die Funktionen sind dort **noch nicht** geprüft.
 
@@ -10,6 +10,11 @@
 | Zeitleiste | Umgesetzt | 60 Tage zurück, ein Jahr voraus |
 | Countdowns mit Bild | Umgesetzt | Bilder verkleinert, ohne Aufnahmedaten, Teil der Sicherung |
 | Widget-Werkstatt | Umgesetzt | Entwürfe und Vorlagen im Widget „Mein Widget“ wählbar, auch auf dem Sperrbildschirm |
+| Einfacher Modus | Umgesetzt | Blendet nur aus, ändert keine Daten |
+| Zentrales Plus | Umgesetzt | Übernimmt in der Planung den gezeigten Tag |
+| Bilder zuschneiden | Umgesetzt | Ein Ausschnitt gilt für alle Widget-Größen |
+| Losgehen | Umgesetzt | Wegzeit wird selbst eingetragen, keine Verkehrsdaten |
+| Zuletzt gemacht, Wo liegt’s?, Abendblick | Umgesetzt | Nie in Widgets, Spotlight oder Siri |
 | Haptik | Umgesetzt | Stärke und Gruppen einstellbar; nur auf einem echten iPhone spürbar |
 | Erinnerungen | Umgesetzt | Import aus Apple Erinnerungen als Kopie |
 | Wecker | Umgesetzt | Serien mit Ausnahmen bis 60 Tage voraus |
@@ -33,15 +38,16 @@
 | Apple Watch, weitere Sprachen | Nicht umgesetzt | |
 
 ## Prüfstand
-Stand 29.12.2026, App-Code unverändert seit Commit `6684470`, geprüft auf dem Mac des Eigentümers mit Xcode 27.3 und iPhone-17-Simulator (iOS 27.3).
+Stand 29.12.2026, Version 1.1.0, geprüft auf dem Mac des Eigentümers mit Xcode 27.3 und iPhone-17-Simulatoren (iOS 27.3).
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Kernlogik-Tests | 74 von 74 bestanden |
+| Kernlogik-Tests | 89 von 89 bestanden |
 | Simulator-Build | erfolgreich |
-| App-Tests | 17 von 17 bestanden |
-| Oberflächentests | alle 13 bestanden, aber nicht in einem gemeinsamen Lauf: im letzten Lauf 9 von 9, darunter der reparierte `testNotificationTap` (2 von 2 Läufen). Den Rest hat der Eigentümer übersprungen: `testOnboardingPages`, `testStudio`, `testTherapyPlanner`, `testTimelineAndAlarm`; sie bestanden im Lauf davor mit demselben App-Code |
-| Release-Archiv | erfolgreich (Xcode 27.3, ohne echte Signatur) |
+| App-Tests | 20 von 20 bestanden |
+| Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt |
+| Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
+| Release-Archiv | für 1.1.0 noch nicht erstellt |
 | Signierung für TestFlight, Upload | noch nicht ausgeführt |
 | Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |
 

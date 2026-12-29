@@ -17,9 +17,14 @@ enum PhotoTool {
 /// Bildauswahl über die Systemansicht. Tageshain sieht nur das ausgewählte Bild und braucht keine Foto-Erlaubnis.
 struct PhotoField: View {
     @Binding var photoID: UUID?
-    @Binding var focus: Double
+    @Binding var crop: PhotoCrop
     /// Neues Bild; wird erst mit dem Eintrag gesichert.
     @Binding var draft: StoredPhoto?
+    /// Flächen für die Live-Vorschau beim Zuschneiden.
+    let frames: [CropFrame]
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+    @State private var isCropping = false
     @State private var selection: PhotosPickerItem?
     @State private var isLoading = false
     @State private var failed = false
@@ -42,13 +47,21 @@ struct PhotoField: View {
                 if let image = UIImage(data: jpeg) { PhotoTool.cache.setObject(image, forKey: photo.id as NSUUID) }
                 draft = photo
                 photoID = photo.id
-                focus = 0.5
+                crop = PhotoCrop()
                 Haptics.play(.success)
+                // Erst die Bildauswahl schließen lassen, dann zuschneiden.
+                try? await Task.sleep(for: .milliseconds(450))
+                isCropping = true
             }
         }
         if failed { Text("Dieses Bild konnte nicht gelesen werden.").font(.footnote).foregroundStyle(.orange) }
         if photoID != nil {
-            LabeledContent("Ausschnitt") { Slider(value: $focus, in: 0...1) { Text("Ausschnitt") } minimumValueLabel: { Image(systemName: "arrow.up") } maximumValueLabel: { Image(systemName: "arrow.down") }.frame(maxWidth: 220) }
+            Button("Bild zuschneiden", systemImage: "crop") { Haptics.play(.tap); isCropping = true }
+                .fullScreenCover(isPresented: $isCropping) {
+                    if let image = model.photo(photoID) {
+                        PhotoCropper(image: image, crop: crop, frames: frames) { crop = $0 }.environment(\.theme, theme).tint(theme.accent).preferredColorScheme(theme.colorScheme)
+                    }
+                }
             Button("Bild entfernen", systemImage: "trash", role: .destructive) { photoID = nil; draft = nil }
         }
     }

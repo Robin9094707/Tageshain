@@ -3,6 +3,7 @@ import TageshainCore
 
 /// Kopf der Startseite: Landschaft zur Uhrzeit, eigenes Bild oder schlichter Text.
 struct DashboardHeader: View {
+    static var shade: LinearGradient { LinearGradient(colors: [.black.opacity(0.4), .black.opacity(0.08), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom) }
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
 
@@ -33,8 +34,7 @@ struct DashboardHeader: View {
             .padding(18).frame(maxWidth: .infinity, minHeight: 206, alignment: .topLeading)
             .background {
                 if let photo {
-                    FocusedPhoto(image: photo, focus: model.settings.headerPhotoFocus)
-                        .overlay { LinearGradient(colors: [.black.opacity(0.4), .black.opacity(0.08), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom) }
+                    FocusedPhoto(image: photo, crop: model.settings.headerCrop).overlay { Self.shade }
                 } else { Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.38, travels: true) }
             }
             .clipShape(.rect(cornerRadius: 28, style: .continuous))
@@ -45,7 +45,7 @@ struct DashboardHeader: View {
 
     private func text(_ now: Date, _ hour: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: greeting(now)).font(.title.bold())
+            Text(verbatim: model.greeting(at: now)).font(.title.bold())
             Text(verbatim: GermanText.long(model.today)).font(.subheadline.weight(.medium)).opacity(0.85)
             if let holiday = model.workCalendar.holiday(on: model.today) { Label(holiday.name, systemImage: "star.fill").font(.subheadline.weight(.medium)).opacity(0.85) }
         }.multilineTextAlignment(.leading)
@@ -65,12 +65,14 @@ struct DashboardHeader: View {
             .accessibilityLabel("Als Nächstes: \(item.title), \(TimeOfDay(minutes: item.start ?? 0).text) Uhr")
         }
     }
+}
 
-    private func greeting(_ now: Date) -> String {
-        let name = model.settings.nickname.isEmpty ? "" : ", \(model.settings.nickname)"
-        let day = model.today
-        if model.settings.easterEggs, day.month == 1, day.day == 1 { return "Frohes neues Jahr\(name)" }
-        if let b = model.settings.birthday, b.month == day.month, b.day == day.day { return "Alles Gute zum Geburtstag\(name)" }
+extension AppModel {
+    func greeting(at now: Date) -> String {
+        let name = settings.nickname.isEmpty ? "" : ", \(settings.nickname)"
+        let day = today
+        if settings.easterEggs, day.month == 1, day.day == 1 { return "Frohes neues Jahr\(name)" }
+        if let b = settings.birthday, b.month == day.month, b.day == day.day { return "Alles Gute zum Geburtstag\(name)" }
         switch TimeOfDay(now).hour {
         case 5..<11: return "Guten Morgen\(name)"
         case 11..<17: return "Guten Tag\(name)"
