@@ -15,10 +15,12 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Altersfreigabe | Claude, nach Bestätigung | erledigt: 4+, Gesundheits- oder Wellnessthemen ja, sonst nein |
 | Datenschutzangaben in App Store Connect | Eigentümer | offen |
 | Prüfkontakt (Name, Telefon, E-Mail) in App Store Connect | Eigentümer | offen |
-| Checkliste in `TESTING.md` auf dem iPhone | Eigentümer | offen |
+| Test von Build 3 auf dem iPhone | Eigentümer | erledigt am 29.12.2026, laut Eigentümer funktioniert alles; nicht jeder Punkt aus `TESTING.md` einzeln bestätigt |
 | Neuer Build nur für iPhone zu TestFlight | Claude, nach Zuruf | erledigt: 1.1.0 (3), verarbeitet |
-| Verschlüsselungsfrage für Build 3 | Eigentümer | offen |
-| Build 3 der Store-Version zuordnen | Claude, nach dem Test | offen |
+| Verschlüsselungsfrage für Build 3 | Eigentümer | erledigt |
+| Build 3 der Store-Version zuordnen | Claude, nach dem Test | erledigt |
+| Inhaltsrechte (keine Inhalte Dritter) | Eigentümer bestätigt | offen |
+| Prüfnotizen eintragen | Claude, sobald der Prüfkontakt steht | offen |
 | Einreichen, Freigabe von Hand | Claude, erst nach ausdrücklichem Ja | offen |
 
 **Vorschlag Datenschutzangaben:** „Es werden keine Daten erfasst“, weil nichts an den Entwickler übertragen wird.
