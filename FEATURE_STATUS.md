@@ -40,13 +40,13 @@ Stand 29.12.2026 für Commit `6684470`, geprüft auf dem Mac des Eigentümers mi
 | Kernlogik-Tests | 74 von 74 bestanden |
 | Simulator-Build | erfolgreich |
 | App-Tests | 17 von 17 bestanden |
-| Oberflächentests | 5 von 13 bestanden, die übrigen 8 waren beim Eintragen noch nicht durchgelaufen: bitte wiederholen |
-| Release-Archiv | zuletzt für Commit `978bfe4` erfolgreich (GitHub, Xcode 26.6); für den aktuellen Stand noch offen |
+| Oberflächentests | 12 von 13 bestanden; `testNotificationTap` schlägt wiederholt fehl (4 von 4 Läufen) |
+| Release-Archiv | erfolgreich (Xcode 27.3, ohne echte Signatur) |
 | Signierung für TestFlight, Upload | noch nicht ausgeführt |
 | Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |
 
 ## Nächste Schritte
-1. Alle 13 Oberflächentests und das Release-Archiv (`Scripts/archive.sh`) für den aktuellen Stand ausführen.
+1. Fehler beheben: In `testNotificationTap` erscheint die Mitteilung, aber nach dem Antippen kommt innerhalb von 15 Sekunden keine Vorschau mit „Erledigen“ (`UITests/TageshainUITests.swift:301`). Ursache noch unklar: App oder Test. Danach alle Tests wiederholen.
 2. Aktuelle Fassung auf dem iPhone installieren und die Checkliste in `TESTING.md` durchgehen.
 3. TestFlight, sobald der Eigentümer es im Chat wünscht. Ein Satz genügt (siehe `CLAUDE.md`, „TestFlight-Freigabe“).
 
