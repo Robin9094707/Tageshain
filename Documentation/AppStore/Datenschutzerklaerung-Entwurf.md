@@ -1,5 +1,7 @@
 # Datenschutzerklärung (Entwurf)
 
+> Maßgeblich ist die veröffentlichte Fassung in `docs/datenschutz.html`. Dieser Entwurf ist nur noch Vorlage.
+
 > Entwurf ohne rechtliche Prüfung. Vor einer Veröffentlichung prüfen lassen und die Platzhalter ausfüllen.
 
 **Verantwortlich:** *[Name und Kontakt – vom Eigentümer zu ergänzen]*

@@ -9,8 +9,8 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Texte, Kategorien und Bilder als Entwurf in App Store Connect | Claude | erledigt, Freigabe nach der Prüfung von Hand |
 | Copyright-Zeile (Jahr und Name) | Eigentümer | offen |
 | Preis und Länder prüfen | Eigentümer | offen |
-| Name und Kontakt für Datenschutz- und Hilfeseite | Eigentümer | offen |
-| Beide Seiten öffentlich stellen | Claude, nach Zustimmung | offen |
+| Name und Kontakt für Datenschutz- und Hilfeseite | Eigentümer | erledigt |
+| Beide Seiten öffentlich stellen | Claude, nach Zustimmung | erledigt am 29.12.2026: Ordner `docs`, https://robin9094707.github.io/Tageshain/, bei Apple eingetragen |
 | EU-Händlerstatus angeben (App Store Connect → Business) | Eigentümer | offen |
 | Altersfreigabe und Datenschutzangaben bestätigen | Eigentümer, mit Erklärung | offen |
 | Prüfkontakt (Name, Telefon, E-Mail) in App Store Connect | Eigentümer | offen |
