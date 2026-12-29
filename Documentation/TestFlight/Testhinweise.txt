@@ -1,0 +1,21 @@
+Erste Beta von Tageshain.
+
+Bitte verlass dich noch nicht allein auf Tageshain, wenn es um wichtige Weckzeiten geht. Stelle zur Sicherheit zusätzlich einen Wecker in der Uhr-App.
+
+Bitte besonders testen:
+• Erinnerungen: anlegen, wiederholen, in der Mitteilung erledigen oder verschieben
+• Wecker: einmalig, wöchentlich, mit Feiertags- und Urlaubsausnahme, bei gesperrtem iPhone und im Fokus
+• Timer: pausieren, App schließen, Sperrbildschirm und Dynamic Island
+• Tagesplanung: Blöcke verschieben, Vorlagen
+• Erscheinungsbild mit Liquid Glass, hell und dunkel, große Schrift
+• Therapie-Zeitplanung: Kreis, laufende Stunde, Live-Aktivität
+• Standorterinnerungen: Ankunft und Verlassen
+• Daten: App beenden, iPhone neu starten, App aktualisieren – ist alles noch da?
+• Berechtigungen: ablehnen und später erlauben
+
+Bekannte Einschränkungen:
+• Wecker mit Ausnahmen werden bis zu 60 Tage vorausgeplant. Öffne die App gelegentlich.
+• Bei geschlossener App schaltet die Live-Aktivität den nächsten Abschnitt nur einmal selbst um. Countdown und Mitteilungen laufen weiter.
+• iOS überwacht höchstens 20 Orte gleichzeitig.
+• Kritische Mitteilungen sind nicht verfügbar.
+• Der freie Dialog mit dem Hain-Assistenten benötigt Apple Intelligence. Einfache Sätze funktionieren auch ohne.

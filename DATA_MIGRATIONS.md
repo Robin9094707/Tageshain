@@ -1,0 +1,24 @@
+# Datenspeicherung und Migration
+
+Alle Einträge liegen in einer SwiftData-Tabelle `StoredRecord` (ID, Art, JSON-Inhalt, Änderungsdatum) im Schema `SchemaV1`. Der Inhalt sind die Wertetypen aus `TageshainCore`.
+
+## Neue Felder
+- Neues Feld mit Standardwert in den Typ aufnehmen. `TolerantCodec` ergänzt fehlende Felder beim Lesen aus dem Prototyp `init()`. Dafür ist keine Migration nötig.
+- Optionale Felder müssen im Prototyp `nil` sein (ein Test prüft das).
+- Neue Felder **innerhalb von Listen-Elementen** (z. B. `Subtask`, `TherapySegment`) müssen optional sein.
+- Felder nie umbenennen und ihre Bedeutung nie ändern. Stattdessen ein neues Feld anlegen und das alte weiter lesen.
+- Fälle von Enums nie entfernen oder umbenennen.
+
+## Änderungen an der Tabelle selbst
+`SchemaV2` anlegen, `SchemaV1` unverändert lassen und eine Stufe in `TageshainMigrationPlan` ergänzen. Zusätzlich einen Test schreiben, der eine Datei mit altem Schema öffnet.
+
+## Wenn etwas schiefgeht
+- Nicht lesbare Einträge bleiben gespeichert, werden unter „Datenschutz & Sicherung“ gemeldet und sind in jeder Sicherung enthalten.
+- Lässt sich die Datenbank nicht öffnen, erscheint eine Wiederherstellungsansicht. Es wird nichts gelöscht.
+
+## Sicherungsformat
+Format 1: JSON mit `StoredItem`-Einträgen. `Packages/TageshainCore/Tests/…/Fixtures/backup-v1.json` ist ein eingefrorenes Beispiel und muss für immer lesbar bleiben. Für jede neue Formatversion kommt eine weitere Datei hinzu.
+
+| Version | Schema | Sicherungsformat | Änderung |
+| --- | --- | --- | --- |
+| 1.0.0 | V1 | 1 | Erste Version |

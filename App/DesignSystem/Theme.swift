@@ -11,6 +11,8 @@ struct Theme: Equatable {
 
     var appearance = AppearanceSettings()
     var reduceMotion = false
+    /// Verstecktes Extra: ruhige Blätter im Hintergrund.
+    var showsNature = false
 
     var accent: Color { Color(hex: Self.palette(for: appearance).accentHex) }
     var spacing: CGFloat { appearance.density == .compact ? 10 : 16 }
@@ -53,7 +55,20 @@ struct ThemedBackground: View {
         let hexes = scheme == .dark ? palette.dark : palette.light
         let colors = hexes.map { Color(hex: $0) }
         LinearGradient(colors: theme.appearance.usesGradient ? colors : [colors[0], colors[0]], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay { if theme.showsNature { leaves } }
             .ignoresSafeArea()
+    }
+
+    private var leaves: some View {
+        Canvas { context, size in
+            let color = GraphicsContext.Shading.color(theme.accent.opacity(0.07))
+            for (x, y, side, angle) in [(0.12, 0.2, 110.0, 20.0), (0.88, 0.36, 150, 160), (0.2, 0.62, 130, -40), (0.82, 0.86, 180, 70)] {
+                var c = context
+                c.translateBy(x: size.width * x, y: size.height * y)
+                c.rotate(by: .degrees(angle))
+                c.fill(LeafShape().path(in: CGRect(x: -side / 2, y: -side / 2, width: side, height: side)), with: color)
+            }
+        }.accessibilityHidden(true).allowsHitTesting(false)
     }
 }
 
@@ -77,9 +92,8 @@ struct CardModifier: ViewModifier {
         content
             .padding(theme.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background { if !theme.appearance.cardHex.isEmpty { shape.fill(Color(hex: theme.appearance.cardHex).opacity(0.16)) } }
             .background(shape.fill(Color(.secondarySystemGroupedBackground)))
-            .background(shape.fill(.background))
-            .overlay { if !theme.appearance.cardHex.isEmpty { shape.fill(Color(hex: theme.appearance.cardHex).opacity(0.14)).allowsHitTesting(false) } }
             .overlay { if contrast == .increased { shape.strokeBorder(.primary.opacity(0.5)) } }
     }
 }

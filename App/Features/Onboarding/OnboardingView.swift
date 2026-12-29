@@ -28,8 +28,7 @@ struct OnboardingView: View {
         ScrollView {
             VStack(spacing: 24) {
                 TageshainLogo(color: theme.accent).frame(width: 130)
-                Text("Willkommen in Tageshain").font(.largeTitle.bold()).multilineTextAlignment(.center)
-                Text("Dein Alltag, in deinem Rhythmus.").font(.title3).foregroundStyle(.secondary)
+                Text("Willkommen in Tageshain – dein Alltag, in deinem Rhythmus.").font(.title.bold()).multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 18) {
                     point("person.crop.circle.badge.xmark", "Ohne Registrierung", "Du brauchst kein Konto.")
                     point("iphone.gen3", "Auf deinem Gerät", "Deine persönlichen Daten bleiben standardmäßig hier.")

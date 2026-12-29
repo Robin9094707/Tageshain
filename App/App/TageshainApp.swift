@@ -82,7 +82,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         @Bindable var router = model.router
-        let theme = Theme(appearance: model.settings.appearance, reduceMotion: reduceMotion)
+        let theme = Theme(appearance: model.settings.appearance, reduceMotion: reduceMotion, showsNature: model.settings.easterEggs && model.settings.natureMode)
         ZStack {
             if model.settings.hasOnboarded { tabs(router) } else { OnboardingView() }
             FallingLeaves(trigger: model.celebration).ignoresSafeArea()

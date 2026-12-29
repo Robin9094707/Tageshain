@@ -24,11 +24,12 @@ struct MoreView: View {
                     NavigationLink { PrivacyView() } label: { Label("Datenschutz & Sicherung", systemImage: "lock.shield") }
                 }
                 Section {
-                    NavigationLink { SupportView() } label: { Label("Tageshain unterstützen", systemImage: "heart") }
+                    // Erst sichtbar, wenn die Produkte in App Store Connect eingerichtet sind.
+                    if !model.tips.products.isEmpty { NavigationLink { SupportView() } label: { Label("Tageshain unterstützen", systemImage: "heart") } }
                     NavigationLink { AboutView() } label: { Label("Über Tageshain", systemImage: "info.circle") }
                 }
             }
-            .themedForm().navigationTitle("Mehr")
+            .themedForm().navigationTitle("Mehr").task { if model.tips.products.isEmpty { await model.tips.load() } }
         }
     }
 }

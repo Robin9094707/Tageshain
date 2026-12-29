@@ -70,7 +70,7 @@ final class TipStore {
     var message: Message?
     @ObservationIgnored private var updates: Task<Void, Never>?
 
-    /// Erst beim Öffnen der Unterstützungsseite; vorher entsteht keine Verbindung zum App Store.
+    /// Erst beim Öffnen von „Mehr“; vorher entsteht keine Verbindung zum App Store.
     func load() async {
         if updates == nil {
             updates = Task { [weak self] in

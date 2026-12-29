@@ -101,7 +101,7 @@ struct PrivacyView: View {
                 Text("Ausgeschaltet verlassen deine Daten das Gerät auch nicht über Gerätebackups. Geht das iPhone verloren, sind sie ohne eigene Sicherung weg.")
             }
             Section("Transparenz") {
-                Text("Tageshain hat keinen Server, keine Werbung und kein Tracking. Verbindungen entstehen nur durch Apple-Dienste, die du selbst nutzt, zum Beispiel den App Store beim Unterstützen oder Siri.").font(.footnote)
+                Text("Tageshain hat keinen Server, keine Werbung und kein Tracking. Verbindungen entstehen nur durch Apple-Dienste: Beim Öffnen von „Mehr“ fragt iOS den App Store, ob die freiwillige Unterstützung verfügbar ist. Auch Siri kann eigene Verbindungen nutzen.").font(.footnote)
                 if !model.store.unreadable.isEmpty { Label("\(model.store.unreadable.count) Einträge sind mit dieser Version nicht lesbar. Sie bleiben gespeichert und sind in jeder Sicherung enthalten.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
             }
             Section { Button("Alle Daten löschen", systemImage: "trash", role: .destructive) { confirmsDelete = true } }
