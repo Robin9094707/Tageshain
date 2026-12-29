@@ -179,5 +179,6 @@ struct TageshainWidgetBundle: WidgetBundle {
         VacationWidget()
         AlarmLiveActivity()
         SessionLiveActivity()
+        MoreWidgetsBundle().body
     }
 }

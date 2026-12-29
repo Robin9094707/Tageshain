@@ -9,7 +9,55 @@ public struct Countdown: Record {
     public var symbol = "star.fill"
     public var colorHex = "#C07A2C"
     public var repeatsYearly = false
+    /// Genaue Uhrzeit; `nil` = der ganze Tag zählt.
+    public var time: TimeOfDay?
+    /// Beginn der Vorfreude für den Fortschrittsring.
+    public var startDay: Day?
+    public var photoID: UUID?
+    /// Senkrechter Bildausschnitt: 0 = oben, 1 = unten.
+    public var photoFocus = 0.5
+    public var unit: Unit = .days
+    /// Mitteilung am Tag selbst und am Vortag.
+    public var notifies = false
     public init() {}
+
+    public enum Unit: String, Codable, CaseIterable, Sendable {
+        case days, weeks, hours
+        public var title: String {
+            switch self {
+            case .days: "Tage"
+            case .weeks: "Wochen und Tage"
+            case .hours: "Tage und Stunden"
+            }
+        }
+    }
+
+    public func target(from today: Day, timeZone: TimeZone = .current) -> Date? { next(from: today)?.date(at: time ?? .midnight, timeZone: timeZone) }
+
+    /// Große Zahl und Beschriftung, passend zur gewählten Einheit.
+    public func display(now: Date, timeZone: TimeZone = .current) -> (value: String, label: String)? {
+        let today = Day(now, timeZone: timeZone)
+        guard let day = next(from: today) else { return nil }
+        let days = today.days(until: day)
+        if days == 0, time == nil { return ("0", "Heute ist es so weit") }
+        let seconds = max(0, (target(from: today, timeZone: timeZone) ?? now).timeIntervalSince(now))
+        if days == 0 || unit == .hours {
+            let total = Int(seconds / 3600)
+            if total == 0 { return seconds > 0 ? ("\(max(1, Int(seconds / 60)))", "Minuten") : ("0", "Heute ist es so weit") }
+            return total < 24 ? ("\(total)", total == 1 ? "Stunde" : "Stunden") : ("\(total / 24)", (total / 24 == 1 ? "Tag" : "Tage") + ", \(total % 24) Std.")
+        }
+        if unit == .weeks, days >= 7 { return ("\(days / 7)", (days / 7 == 1 ? "Woche" : "Wochen") + (days % 7 == 0 ? "" : days % 7 == 1 ? ", 1 Tag" : ", \(days % 7) Tage")) }
+        return ("\(days)", days == 1 ? "Tag" : "Tage")
+    }
+
+    /// Anteil der bereits vergangenen Wartezeit, 0 bis 1.
+    public func progress(on today: Day) -> Double {
+        guard let day = next(from: today) else { return 1 }
+        // Jährliche Tage zählen ab dem letzten Mal, einmalige ab dem Eintragen.
+        let begin = startDay.flatMap { $0 <= today && (!repeatsYearly || $0.days(until: day) <= 366) ? $0 : nil } ?? (repeatsYearly ? day.addingMonths(-12) : today)
+        let total = begin.days(until: day)
+        return total <= 0 ? 1 : min(max(Double(begin.days(until: today)) / Double(total), 0), 1)
+    }
 
     /// Nächstes Datum ab `today`. Einmalige Tage in der Vergangenheit ergeben `nil`; der 29. Februar weicht auf den 28. aus.
     public func next(from today: Day) -> Day? {
@@ -93,19 +141,22 @@ public struct GroveWeek: Hashable, Sendable {
     /// Montag bis Sonntag.
     public let tasks: [Int]
     public let routines: [Int]
+    public let commitments: [Int]
 
-    public init(containing day: Day, reminders: [Reminder], logs: [RoutineLog]) {
+    public init(containing day: Day, reminders: [Reminder], logs: [RoutineLog], commitments: [Commitment] = []) {
         let first = day.startOfWeek
-        var tasks = Array(repeating: 0, count: 7), routines = tasks
+        var tasks = Array(repeating: 0, count: 7), routines = tasks, kept = tasks
         for r in reminders where r.trashedAt == nil {
             for d in r.completedDays { let i = first.days(until: d); if (0..<7).contains(i) { tasks[i] += 1 } }
         }
         for l in logs where l.doneSteps > 0 { let i = first.days(until: l.day); if (0..<7).contains(i) { routines[i] += 1 } }
+        for c in commitments { for e in c.entries where e.isDone { let i = first.days(until: e.day); if (0..<7).contains(i) { kept[i] += 1 } } }
         start = first
         self.tasks = tasks
         self.routines = routines
+        self.commitments = kept
     }
 
-    public var counts: [Int] { zip(tasks, routines).map(+) }
+    public var counts: [Int] { (0..<7).map { tasks[$0] + routines[$0] + commitments[$0] } }
     public var total: Int { counts.reduce(0, +) }
 }

@@ -73,7 +73,7 @@ struct BreathingView: View {
                 ProgressView(value: min(elapsed, length), total: length).tint(theme.accent).accessibilityLabel("Fortschritt")
                 Button("Beenden") { startedAt = nil }.foregroundStyle(Color.primary).buttonStyle(.glass).controlSize(.large)
             }
-            .onChange(of: moment.index) { Haptics.play(.selection) }
+            .onChange(of: moment.index) { Haptics.play(.breath) }
         }
     }
 }

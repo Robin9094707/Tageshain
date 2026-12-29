@@ -18,7 +18,11 @@ final class TageshainUITests: XCTestCase {
         add(a)
     }
 
-    private func tab(_ app: XCUIApplication, _ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
+    private func tab(_ app: XCUIApplication, _ name: String) {
+        // Beim Scrollen verkleinert iOS die Leiste; Zurückscrollen klappt sie wieder auf.
+        if !app.tabBars.buttons[name].firstMatch.waitForExistence(timeout: 2) { app.swipeDown() }
+        app.tabBars.buttons[name].firstMatch.tap()
+    }
 
     func testOnboardingAndCreateReminder() {
         let app = launch()
@@ -42,6 +46,7 @@ final class TageshainUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 20))
         shot("02-heute")
         tab(app, "Planung"); shot("03-planung")
+        app.buttons["Tag"].firstMatch.tap(); shot("03b-tag")
         app.buttons["Monat"].tap(); shot("04-monat")
         tab(app, "Wecker"); shot("05-wecker")
         app.buttons["Timer"].firstMatch.tap(); shot("06-timer")
@@ -126,6 +131,98 @@ final class TageshainUITests: XCTestCase {
         shot("23-atempause-laeuft")
         app.buttons["Beenden"].tap()
         XCTAssertTrue(app.buttons["Beginnen"].waitForExistence(timeout: 10))
+    }
+
+    /// Ein neues Vorhaben anlegen und ein strenges durch Gedrückthalten bestätigen.
+    func testCommitments() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        app.staticTexts["Dranbleiben"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Duschen"].waitForExistence(timeout: 10))
+        shot("30-dranbleiben")
+        app.buttons["add"].firstMatch.tap()
+        let title = app.textFields["title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        title.typeText("Wasser trinken")
+        shot("31-vorhaben-neu")
+        app.buttons["save"].tap()
+        XCTAssertTrue(app.staticTexts["Wasser trinken"].waitForExistence(timeout: 10))
+        tab(app, "Heute")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Duschen'")).firstMatch
+        for _ in 0..<8 where !(row.exists && row.isHittable && row.frame.maxY < app.frame.height - 110) { app.swipeUp(velocity: .slow) }
+        shot("32-heute-dranbleiben")
+        row.tap()
+        let hold = app.buttons["hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10))
+        shot("33-bestaetigen")
+        hold.press(forDuration: 1)
+        XCTAssertTrue(hold.exists, "Zu kurzes Halten darf nicht bestätigen")
+        hold.press(forDuration: 3.6)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5))
+        shot("34-geschafft")
+    }
+
+    func testTimelineAndAlarm() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Planung"].waitForExistence(timeout: 20))
+        tab(app, "Planung")
+        XCTAssertTrue(app.buttons["Tage zeigen"].waitForExistence(timeout: 10))
+        app.swipeDown(); shot("40-zeitleiste-frueher")
+        app.swipeUp(); app.swipeUp(); shot("41-zeitleiste-spaeter")
+        app.buttons["Tage zeigen"].tap(); shot("42-tage")
+        app.buttons["Zu jetzt springen"].tap()
+        XCTAssertTrue(app.buttons["Tage zeigen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Heute"].waitForExistence(timeout: 5), "Die Zeitleiste muss wieder bei heute stehen")
+        shot("43-jetzt")
+        tab(app, "Wecker")
+        app.buttons["add"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        shot("44-wecker-neu")
+        app.pickerWheels.firstMatch.adjust(toPickerWheelValue: "21")
+        shot("45-wecker-abend")
+        app.buttons["save"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Klingelt in'")).firstMatch.waitForExistence(timeout: 5) || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'Klingelt in'")).firstMatch.exists)
+        shot("46-wecker-gesichert")
+    }
+
+    func testStudio() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        app.staticTexts["Widget-Werkstatt"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Entwurf Konzertabend"].waitForExistence(timeout: 10))
+        shot("50-werkstatt")
+        app.buttons["Entwurf Abendhimmel"].tap()
+        XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
+        shot("51-entwurf")
+        app.buttons["Mittel"].firstMatch.tap(); shot("52-entwurf-mittel")
+        app.buttons["Groß"].firstMatch.tap(); shot("53-entwurf-gross")
+        app.buttons["save"].tap()
+        XCTAssertTrue(app.staticTexts["Deine Entwürfe"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Entwurf Abendhimmel'")).count, 2)
+        shot("54-werkstatt-danach")
+    }
+
+    /// Echte Mitteilung im Simulator: antippen zeigt die Vorschau, von dort geht es zum Eintrag.
+    func testNotificationTap() {
+        let app = launch("-demo", "-notify")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons.element(boundBy: 1)
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.press(.home)
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Fenster schließen'")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 90))
+        shot("60-mitteilung")
+        banner.tap()
+        XCTAssertTrue(app.buttons["Erledigen"].waitForExistence(timeout: 15))
+        shot("61-vorschau")
+        app.buttons["Öffnen"].tap()
+        XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
+        shot("62-geoeffnet")
     }
 
     func testOnboardingPages() {

@@ -8,23 +8,6 @@ import SwiftUI
 import TageshainCore
 import UIKit
 
-// MARK: Haptik
-
-@MainActor
-enum Haptics {
-    enum Kind { case success, selection, warning }
-    static var isEnabled = true
-
-    static func play(_ kind: Kind) {
-        guard isEnabled else { return }
-        switch kind {
-        case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
-        case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)
-        case .selection: UISelectionFeedbackGenerator().selectionChanged()
-        }
-    }
-}
-
 // MARK: Schutz mit Face ID oder Gerätecode
 
 @MainActor

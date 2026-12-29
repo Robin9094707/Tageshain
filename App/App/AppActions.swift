@@ -21,6 +21,7 @@ extension AppModel {
         r.reopen()
         r.updatedAt = .now
         save(r)
+        Haptics.play(.tap)
     }
 
     func moveToTomorrow(_ list: [Reminder]) {
@@ -57,6 +58,7 @@ extension AppModel {
         }
         t.start(now: .now)
         replace(t)
+        Haptics.play(.toggle)
     }
 
     func pauseTimer(_ item: TimerItem) {
@@ -64,6 +66,7 @@ extension AppModel {
         t.pause(now: .now)
         alarmService.pause(t)
         save(t)
+        Haptics.play(.tap)
     }
 
     func resumeTimer(_ item: TimerItem) {
@@ -268,6 +271,8 @@ extension AppModel {
         case .completeReminder(let id):
             if let r = reminders.first(where: { $0.id == id && $0.isActive }) { complete(r) }
         case .toggleShoppingItem(let id): toggleShoppingItem(id)
+        case .confirmCommitment(let id):
+            if commitments.first(where: { $0.id == id })?.confirmation == .tap { answer(id, on: today, isDone: true) }
         case .sessionPauseResume(let id):
             if routines.contains(where: { $0.id == id }) { toggleRoutinePause(id) } else {
                 updateRun(id) { s in
@@ -285,38 +290,16 @@ extension AppModel {
         case .complete(let id):
             if let r = reminders.first(where: { $0.id == id && $0.isActive }) { complete(r) }
         case .snooze(let id, let minutes):
-            if let r = reminders.first(where: { $0.id == id }) { snooze(r, minutes: minutes) }
+            if let r = reminders.first(where: { $0.id == id }) { snooze(r, minutes: minutes) } else { snoozeCommitment(id, minutes: minutes) }
         case .tomorrow(let id):
             if let r = reminders.first(where: { $0.id == id }) { moveToTomorrow([r]) }
-        case .open(let kind, let id):
-            open(kind, id: id)
+        case .open(let kind, let id, let day): open(kind, id: id, day: day)
+        case .confirm(let id, let day):
+            // Strengere Bestätigungen gehen nur in der App.
+            if commitments.first(where: { $0.id == id })?.confirmation == .tap { answer(id, on: day, isDone: true) } else { open(.commitment, id: id, day: day) }
+        case .skip(let id, let day): answer(id, on: day, isDone: false)
         }
         await syncNow()
-    }
-
-    func open(_ kind: NotificationKind, id: UUID) {
-        switch kind {
-        case .reminder:
-            router.tab = .lists
-            router.listSection = 0
-        case .event, .household:
-            router.tab = .planner
-        case .routine:
-            router.tab = .lists
-            router.listSection = 2
-        case .therapy, .therapySegment:
-            router.tab = .more
-        case .timer:
-            router.tab = .alarms
-            router.alarmSection = 1
-        case .shopping:
-            router.tab = .lists
-            router.listSection = 1
-        case .location:
-            let rule = locationRules.first { $0.id == id }
-            router.tab = .lists
-            router.listSection = rule?.shoppingListID != nil ? 1 : 0
-        }
     }
 
     func handleLocation(placeID: UUID, event: LocationRule.Event) {
@@ -331,6 +314,8 @@ extension AppModel {
 
     func open(url: URL) {
         guard url.scheme == "tageshain" else { return }
+        // Direkter Eintrag, zum Beispiel tageshain://commitment/<Kennung> aus einem Widget.
+        if let host = url.host(), let kind = NotificationKind(rawValue: host), let id = UUID(uuidString: url.lastPathComponent) { return open(kind, id: id) }
         switch url.host() {
         case "planner": router.tab = .planner
         case "alarms":
@@ -348,15 +333,18 @@ extension AppModel {
         case "routines":
             router.tab = .lists
             router.listSection = 2
-        case "therapy": router.tab = .more
+        case "therapy": openMore(.therapy)
+        case "commitments": openMore(.commitments)
+        case "countdowns": openMore(.countdowns)
+        case "studio": openMore(.studio)
         default: router.tab = .today
         }
     }
 
     // MARK: Widgets
 
-    func writeSnapshot() {
-        let showTitles = settings.widgetsShowTitles
+    /// Inhalt für Widgets. Die Vorschau in der App zeigt Titel immer.
+    func makeSnapshot(showTitles: Bool) -> SharedSnapshot {
         let now = Date.now
         let calendar = workCalendar
         var s = SharedSnapshot()
@@ -403,6 +391,53 @@ extension AppModel {
             s.vacationStart = v.startDay.date()
             s.vacationEnd = v.endDay.adding(1).date()
         }
+        s.plans = (0..<3).map { offset in
+            let day = today.adding(offset)
+            var input = timelineInput
+            input.therapy = []
+            return SharedSnapshot.DayPlan(day: day, entries: TimelineBuilder.items(on: day, input, calendar: calendar).map { i in
+                .init(id: i.id, title: showTitles ? i.title : "Eintrag", symbol: showTitles ? i.symbol : "circle.fill", colorHex: colorHex(for: i), start: i.start, minutes: i.minutes, isDone: i.isDone)
+            }, commitments: commitments.filter { ![.notDue, .skipped].contains($0.state(on: day, calendar: calendar)) }.map { c in
+                .init(id: c.id, title: showTitles ? c.title : "Vorhaben", symbol: showTitles ? c.symbol : "checkmark.seal.fill", colorHex: c.colorHex, time: c.time, isDone: c.state(on: day, calendar: calendar) == .done, needsApp: c.confirmation != .tap)
+            })
+        }
+        s.countdowns = upcomingCountdowns.map { entry in
+            var c = entry.item
+            if !showTitles { c.title = "Vorfreude"; c.symbol = "gift.fill"; c.photoID = nil }
+            return c
+        }
+        s.designs = designs.map { d in
+            var d = d
+            if !showTitles { d.photoID = nil; if d.content == .text { d.text = "Tageshain" } }
+            return d
+        }
+        let week = grove(containing: today)
+        s.groveStart = week.start
+        s.groveCounts = week.counts
+        return s
+    }
+
+    /// Legt nur die Bilder in die App-Gruppe, die ein Widget wirklich zeigt.
+    private func publishPhotos(_ s: SharedSnapshot) {
+        guard var folder = SharedSnapshot.photoFolder else { return }
+        let wanted = Set((s.countdowns.compactMap(\.photoID) + s.designs.compactMap(\.photoID)).map(\.uuidString))
+        let files = FileManager.default
+        let present = Set(((try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).map { $0.deletingPathExtension().lastPathComponent })
+        guard wanted != present else { return }
+        try? files.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        for name in present.subtracting(wanted) { try? files.removeItem(at: folder.appending(path: name + ".jpg")) }
+        for photo in photos where wanted.subtracting(present).contains(photo.id.uuidString) {
+            // Widgets haben wenig Speicher, deshalb eine kleinere Fassung.
+            try? PhotoTool.jpeg(from: photo.jpeg, maxPixel: 800)?.write(to: folder.appending(path: "\(photo.id.uuidString).jpg"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
+    func writeSnapshot() {
+        let s = makeSnapshot(showTitles: settings.widgetsShowTitles)
+        publishPhotos(s)
         if s.write() || lastSnapshotDay != today {
             lastSnapshotDay = today
             WidgetCenter.shared.reloadAllTimelines()

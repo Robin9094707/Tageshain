@@ -75,6 +75,9 @@ public enum BackupArchive {
         case .locationRule: return ok(LocationRule.self)
         case .alarmHistory: return ok(AlarmHistoryEntry.self)
         case .countdown: return ok(Countdown.self)
+        case .commitment: return ok(Commitment.self)
+        case .photo: return ok(StoredPhoto.self)
+        case .widgetDesign: return ok(WidgetDesign.self)
         }
     }
 

@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import TageshainCore
+import UIKit
 
 /// Synthetische Daten ausschließlich für UI-Tests und Screenshots; nicht Teil des Release-Builds.
 @MainActor
@@ -45,6 +46,43 @@ enum DemoData {
         birthday.day = Day(2000, 3, 14)
         birthday.symbol = "birthday.cake.fill"
         birthday.repeatsYearly = true
+        // Künstlich erzeugtes Bild, kein echtes Foto.
+        var photo = StoredPhoto()
+        photo.jpeg = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 900), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).jpegData(withCompressionQuality: 0.8) { context in
+            let colors = [UIColor(red: 0.16, green: 0.12, blue: 0.36, alpha: 1), UIColor(red: 0.85, green: 0.35, blue: 0.5, alpha: 1), UIColor(red: 0.99, green: 0.75, blue: 0.45, alpha: 1)].map(\.cgColor)
+            if let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil) { context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 200, y: 900), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]) }
+            for i in 0..<60 {
+                UIColor.white.withAlphaComponent(0.08 + Double(i % 5) * 0.05).setFill()
+                let r = Double(12 + i * 7 % 46)
+                context.cgContext.fillEllipse(in: CGRect(x: Double(i * 173 % 900), y: Double(i * 97 % 700), width: r, height: r))
+            }
+        }
+        model.save(photo)
+        concert.photoID = photo.id
+        concert.startDay = today.adding(-20)
+        concert.time = TimeOfDay(20)
+        var shower = Commitment()
+        shower.title = "Duschen"
+        shower.symbol = "shower.fill"
+        shower.colorHex = "#2F8F9D"
+        shower.startDay = today.adding(-20)
+        shower.time = TimeOfDay(19, 30)
+        shower.confirmation = .hold
+        for offset in [-9, -7, -6, -4, -3, -1] { shower.answer(on: today.adding(offset), isDone: offset != -4, now: .now) }
+        var walk = Commitment()
+        walk.title = "Spazieren gehen"
+        walk.symbol = "figure.walk"
+        walk.colorHex = "#3E7D5A"
+        walk.startDay = today.adding(-20)
+        walk.time = TimeOfDay(17)
+        walk.confirmation = .tap
+        model.save([shower, walk])
+        var design = WidgetDesign.templates[5]
+        design.id = UUID()
+        design.photoID = photo.id
+        design.content = .countdown
+        design.name = "Konzertabend"
+        model.save(design)
         model.save([concert, birthday])
         // Erledigtes aus dieser und der letzten Woche für den Hain.
         model.save([0, 0, 1, 1, 1, 3, 3, 4, 6].map { offset in
@@ -57,6 +95,14 @@ enum DemoData {
         s.day = today.adding(1)
         s.segments = TherapyLayout.examples[0].segments
         model.save(s)
+        if ProcessInfo.processInfo.arguments.contains("-notify") {
+            // Echte Mitteilung in der nächsten Minute, um das Antippen zu prüfen.
+            let soon = Date.now.addingTimeInterval(75)
+            var r = Reminder(title: "Fenster schließen", dueDay: Day(soon), dueTime: TimeOfDay(soon))
+            r.details = "Es soll heute noch regnen."
+            model.save(r)
+            Task { await model.notifications.requestAuthorization(); await model.syncNow() }
+        }
     }
 }
 #endif

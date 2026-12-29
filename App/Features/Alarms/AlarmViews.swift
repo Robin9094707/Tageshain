@@ -78,11 +78,7 @@ struct AlarmListView: View {
                     Section { AlarmPermissionBanner().listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden) }
                 }
                 if let next = model.nextAlarm() {
-                    Section { VStack(alignment: .leading, spacing: 4) {
-                        CardHeader(title: "Nächstes Klingeln", symbol: "bell.fill")
-                        Text(verbatim: "\(GermanText.relative(Day(next.date), today: model.today)), \(TimeOfDay(next.date).text) Uhr").font(.title3.weight(.semibold))
-                        Text("in \(Text(next.date, style: .relative))").font(.subheadline).foregroundStyle(.secondary)
-                    }.padding(.vertical, 4) }
+                    Section { AlarmHero(date: next.date, title: "Nächstes Klingeln").listRowInsets(EdgeInsets()) }
                 }
                 ForEach(groups, id: \.0) { name, alarms in
                     Section {
@@ -118,13 +114,15 @@ struct AlarmListView: View {
 struct AlarmRow: View {
     let alarm: AlarmDefinition
     @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
 
     static func toggle(_ alarm: AlarmDefinition, on: Bool, model: AppModel) {
         var a = alarm
         a.isEnabled = on
         if on, a.schedule == .once, a.onceDay.map({ $0.date(at: a.time) <= .now }) ?? true { a.onceDay = AlarmPlanner.resolvedOnceDay(time: a.time, now: .now) }
         model.save(a)
-        Haptics.play(.selection)
+        Haptics.play(.toggle)
+        if on, let next = AlarmPlanner.nextFire(a, after: .now, calendar: model.workCalendar) { model.router.toast = .alarm(a, at: next.date) }
         if on { Task { await model.alarmService.requestAuthorization(); await model.syncNow() } }
     }
 
@@ -133,9 +131,10 @@ struct AlarmRow: View {
         let next = AlarmPlanner.nextFire(alarm, after: .now, calendar: calendar)
         HStack(spacing: 14) {
             SymbolBadge(symbol: alarm.symbol, color: Color(hex: alarm.colorHex))
+                .symbolEffect(.bounce, value: alarm.isEnabled).saturation(alarm.isEnabled ? 1 : 0.1).opacity(alarm.isEnabled ? 1 : 0.6).animation(theme.animation, value: alarm.isEnabled)
             Button { model.router.sheet = .alarm(alarm) } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: alarm.time.text).font(.system(.title, design: .rounded, weight: .medium)).monospacedDigit().foregroundStyle(alarm.isEnabled ? .primary : .secondary)
+                    Text(verbatim: alarm.time.text).font(.system(.title, design: .rounded, weight: .medium)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(alarm.isEnabled ? .primary : .secondary)
                     Text(verbatim: "\(alarm.name) · \(alarm.scheduleText)").font(.subheadline).foregroundStyle(.secondary)
                     if let note = note(next: next?.day, calendar: calendar) { Text(verbatim: note).font(.caption).foregroundStyle(.tint) }
                     if model.alarmService.failed.contains(alarm.id) { Label("Nicht vollständig geplant", systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange) }
@@ -195,6 +194,8 @@ struct AlarmEditor: View {
     var body: some View {
         EditorFrame(title: exists ? "Wecker bearbeiten" : "Neuer Wecker", canSave: isValid, onSave: save) {
             Section {
+                AlarmHero(date: AlarmPlanner.nextFire(resolved, after: .now, calendar: model.workCalendar)?.date, title: exists ? "Klingelt" : "Neuer Wecker", time: alarm.time)
+                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
                 DatePicker("Uhrzeit", selection: $alarm.time.date, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden().frame(maxWidth: .infinity)
                 TextField("Name", text: $alarm.name).accessibilityIdentifier("title")
             }
@@ -304,8 +305,53 @@ struct AlarmEditor: View {
     }
 
     private func save() {
-        model.save(resolved)
+        let saved = resolved
+        model.save(saved)
+        if let next = AlarmPlanner.nextFire(saved, after: .now, calendar: model.workCalendar) { model.router.toast = .alarm(saved, at: next.date) }
         Task { await model.alarmService.requestAuthorization(); await model.syncNow() }
+    }
+}
+
+extension Toast {
+    static func alarm(_ alarm: AlarmDefinition, at date: Date) -> Toast {
+        Toast(symbol: "alarm.fill", title: alarm.name, text: "Klingelt \(AlarmHero.remaining(until: date))", colorHex: alarm.colorHex)
+    }
+}
+
+/// Landschaft zur Weckzeit. Beim Drehen der Uhrzeit ziehen Sonne, Mond und Himmel mit.
+struct AlarmHero: View {
+    let date: Date?
+    let title: LocalizedStringKey
+    var time: TimeOfDay?
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+    @State private var arrived = false
+
+    static func remaining(until date: Date) -> String {
+        let minutes = max(1, Int((date.timeIntervalSinceNow / 60).rounded(.up)))
+        if minutes >= 2880 { return "in \(minutes / 1440) Tagen" }
+        return "in \(GermanText.duration(minutes: minutes))"
+    }
+
+    var body: some View {
+        let shown = time ?? date.map { TimeOfDay($0) } ?? TimeOfDay(7)
+        let hour = Double(shown.minutes) / 60
+        TimelineView(.everyMinute) { _ in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).opacity(0.9)
+                Text(verbatim: shown.text).font(.system(size: 56, weight: .bold, design: .rounded)).monospacedDigit().contentTransition(.numericText(value: hour))
+                Text(verbatim: date.map { "\(GermanText.relative(Day($0), today: model.today)), \(Self.remaining(until: $0))" } ?? "Kein kommender Termin").font(.subheadline.weight(.medium)).contentTransition(.numericText())
+                Spacer(minLength: 0)
+            }
+        }
+        .foregroundStyle(Sky.text(hour)).shadow(color: .black.opacity(Sky.isDark(hour) ? 0.3 : 0), radius: 4)
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).frame(height: 188)
+        .background { Landscape(hour: arrived || !theme.animatesDecoration ? hour : max(hour - 4, 0), accent: theme.accent, hills: 0.24, travels: true) }
+        .clipped()
+        .animation(theme.animatesDecoration ? .smooth(duration: 0.6) : nil, value: shown)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .combine)
+        .onAppear { withAnimation(theme.animatesDecoration ? .smooth(duration: 1.4) : nil) { arrived = true } }
     }
 }
 

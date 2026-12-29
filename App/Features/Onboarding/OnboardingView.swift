@@ -38,14 +38,14 @@ struct OnboardingView: View {
         }
         .animation(theme.animation, value: page)
         .overlay(alignment: .topTrailing) {
-            Button("Überspringen", action: finish).font(.subheadline.weight(.medium)).foregroundStyle(page == 0 ? DayPhase.dawn.text : .primary).buttonStyle(.glass).padding(.horizontal).accessibilityIdentifier("skip")
+            Button("Überspringen", action: finish).font(.subheadline.weight(.medium)).foregroundStyle(page == 0 ? Sky.text(7) : .primary).buttonStyle(.glass).padding(.horizontal).accessibilityIdentifier("skip")
                 .environment(\.colorScheme, page == 0 ? .light : scheme)
         }
         .background {
             ZStack {
                 ThemedBackground()
                 if page == 0 {
-                    Landscape(hour: 7, hills: 0.5, rise: hasRisen ? 1 : 0, orbAt: UnitPoint(x: 0.8, y: 0.62), showsTrees: !typeSize.isAccessibilitySize)
+                    Landscape(hour: 7, accent: theme.accent, hills: 0.5, rise: hasRisen ? 1 : 0, orbAt: UnitPoint(x: 0.8, y: 0.62), showsTrees: !typeSize.isAccessibilitySize)
                         .overlay {
                             // Ruhiger, dunkler Grund für die helle Schrift.
                             let ground = theme.accent.mix(with: .black, by: 0.45)
@@ -71,7 +71,7 @@ struct OnboardingView: View {
                 Text("Willkommen in\nTageshain").font(.system(.largeTitle, design: .rounded, weight: .bold))
                 Text("Dein Alltag, in deinem Rhythmus.").font(.title3).opacity(0.75)
             }
-            .foregroundStyle(DayPhase.dawn.text)
+            .foregroundStyle(Sky.text(7))
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 28).padding(.top, 56)
             .opacity(hasRisen ? 1 : 0).offset(y: hasRisen ? 0 : 18)
             // Bei sehr großer Schrift scrollen die Punkte mit, statt den Titel zu verdrängen.

@@ -10,13 +10,15 @@ struct MoreView: View {
             List {
                 Section {
                     if model.settings.assistantEnabled { Button { router.sheet = .assistant } label: { Label("Hain-Assistent", systemImage: "wand.and.stars") } }
-                    if model.settings.therapyEnabled { NavigationLink { TherapyHomeView() } label: { Label("Therapie", systemImage: "person.2") } }
+                    if model.settings.therapyEnabled { NavigationLink(value: MoreTarget.therapy) { Label("Therapie", systemImage: "person.2") } }
                     NavigationLink { VacationListView() } label: { Label("Urlaub & Auszeiten", systemImage: "beach.umbrella") }
                     NavigationLink { WorkCalendarView() } label: { Label("Arbeitstage & Schichten", systemImage: "briefcase") }
                     NavigationLink { PlacesView() } label: { Label("Orte", systemImage: "mappin.and.ellipse") }
                 }
                 Section("Für dich") {
-                    NavigationLink { CountdownListView() } label: { Label("Vorfreude", systemImage: "gift") }
+                    NavigationLink(value: MoreTarget.commitments) { Label("Dranbleiben", systemImage: "checkmark.seal") }
+                    NavigationLink(value: MoreTarget.countdowns) { Label("Vorfreude", systemImage: "gift") }
+                    NavigationLink(value: MoreTarget.studio) { Label("Widget-Werkstatt", systemImage: "square.on.square.squareshape.controlhandles") }
                     Button { router.sheet = .breathing } label: { Label { Text("Atempause").foregroundStyle(Color.primary) } icon: { Image(systemName: "wind") } }
                     Button { router.sheet = .grove } label: { Label { Text("Mein Hain").foregroundStyle(Color.primary) } icon: { Image(systemName: "tree") } }
                 }
@@ -32,6 +34,14 @@ struct MoreView: View {
                     // Erst sichtbar, wenn die Produkte in App Store Connect eingerichtet sind.
                     if !model.tips.products.isEmpty { NavigationLink { SupportView() } label: { Label("Tageshain unterstützen", systemImage: "heart") } }
                     NavigationLink { AboutView() } label: { Label("Über Tageshain", systemImage: "info.circle") }
+                }
+            }
+            .navigationDestination(for: MoreTarget.self) { target in
+                switch target {
+                case .therapy: TherapyHomeView()
+                case .commitments: CommitmentListView()
+                case .countdowns: CountdownListView()
+                case .studio: StudioView()
                 }
             }
             .themedForm().navigationTitle("Mehr").task { if model.tips.products.isEmpty { await model.tips.load() } }
@@ -85,7 +95,7 @@ struct AppearanceView: View {
                 if !a.cardHex.isEmpty { ColorField(title: "Kartenfarbe", hex: model.binding(\.appearance.cardHex)) }
             }
             Section("Gefühl") {
-                Toggle("Haptik", isOn: Binding(get: { a.haptics }, set: { on in model.updateSettings { $0.appearance.haptics = on }; Haptics.isEnabled = on }))
+                NavigationLink { HapticSettingsView() } label: { LabeledContent("Haptik", value: a.haptics ? a.hapticStrength.title : "Aus") }
                 Toggle("Animationen", isOn: model.binding(\.appearance.animations))
             }
             Section { NavigationLink("Startseite anordnen") { DashboardSettings() } }
@@ -176,6 +186,12 @@ struct NotificationSettingsView: View {
                 if model.notifications.status == .notDetermined { Button("Mitteilungen erlauben") { Task { await model.notifications.requestAuthorization(); await model.syncNow() } } }
                 if model.notifications.status == .denied { OpenSettingsButton() }
             } footer: { Text("iOS hält höchstens 64 Mitteilungen vor. Tageshain plant die nächsten zuerst und füllt beim Öffnen nach.") }
+            Section {
+                Picker("Beim Antippen", selection: model.binding(\.notificationOpensPreview)) {
+                    Text("Vorschau zeigen").tag(true)
+                    Text("Direkt öffnen").tag(false)
+                }
+            } footer: { Text("Die Vorschau zeigt den Eintrag mit passenden Knöpfen. „Direkt öffnen“ springt sofort zum Eintrag.") }
             Section { TimeField(title: "Uhrzeit für ganztägige Aufgaben", time: model.binding(\.allDayTime)); Toggle("Anzahl am App-Symbol", isOn: model.binding(\.showsBadge)) }
             ForEach(NotificationKind.allCases.filter { model.settings.therapyEnabled || ($0 != .therapy && $0 != .therapySegment) }) { kind in
                 Section(kind.title) {

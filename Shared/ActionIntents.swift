@@ -9,6 +9,7 @@ enum IntentCommand: Hashable, Sendable {
     case pauseTimer(UUID), resumeTimer(UUID), stopTimer(UUID)
     case completeReminder(UUID)
     case toggleShoppingItem(UUID)
+    case confirmCommitment(UUID)
     case sessionPauseResume(UUID), sessionNext(UUID)
 }
 
@@ -96,6 +97,18 @@ struct CompleteReminderWidgetIntent: LiveActivityIntent {
     init(sourceID: String) { self.sourceID = sourceID }
     func perform() async throws -> some IntentResult {
         await IntentBridge.send(UUID(uuidString: sourceID).map(IntentCommand.completeReminder))
+        return .result()
+    }
+}
+
+struct ConfirmCommitmentWidgetIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Vorhaben bestätigen"
+    static let isDiscoverable = false
+    @Parameter(title: "Kennung") var sourceID: String
+    init() {}
+    init(sourceID: String) { self.sourceID = sourceID }
+    func perform() async throws -> some IntentResult {
+        await IntentBridge.send(UUID(uuidString: sourceID).map(IntentCommand.confirmCommitment))
         return .result()
     }
 }

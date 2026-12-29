@@ -9,8 +9,12 @@ import UserNotifications
 @Observable
 final class NotificationService: NSObject {
     enum Action: Sendable {
-        case complete(UUID), snooze(UUID, minutes: Int), tomorrow(UUID), open(NotificationKind, UUID)
+        case complete(UUID), snooze(UUID, minutes: Int), tomorrow(UUID), open(NotificationKind, UUID, Day)
+        case confirm(UUID, Day), skip(UUID, Day)
     }
+
+    /// Vorhaben, die sich nur in der App bestätigen lassen.
+    nonisolated static let strictCategory = "commitment.app"
 
     private(set) var status: UNAuthorizationStatus = .notDetermined
     private(set) var timeSensitiveEnabled = false
@@ -26,10 +30,14 @@ final class NotificationService: NSObject {
         let fifteen = UNNotificationAction(identifier: "snooze15", title: "In 15 Minuten", icon: .init(systemImageName: "clock.arrow.circlepath"))
         let tomorrow = UNNotificationAction(identifier: "tomorrow", title: "Morgen erinnern", icon: .init(systemImageName: "sunrise"))
         let open = UNNotificationAction(identifier: "open", title: "Öffnen", options: [.foreground])
+        let confirm = UNNotificationAction(identifier: "confirm", title: "Ja, gemacht", icon: .init(systemImageName: "checkmark.seal"))
+        let confirmInApp = UNNotificationAction(identifier: "open", title: "Jetzt bestätigen", options: [.foreground], icon: .init(systemImageName: "checkmark.seal"))
+        let thirty = UNNotificationAction(identifier: "snooze30", title: "In 30 Minuten", icon: .init(systemImageName: "clock"))
+        let skip = UNNotificationAction(identifier: "skip", title: "Heute nicht", icon: .init(systemImageName: "moon.zzz"))
         center.setNotificationCategories(Set(NotificationKind.allCases.map { kind in
-            UNNotificationCategory(identifier: kind.rawValue, actions: kind == .reminder ? [complete, five, fifteen, tomorrow] : [open],
+            UNNotificationCategory(identifier: kind.rawValue, actions: kind == .reminder ? [complete, five, fifteen, tomorrow] : kind == .commitment ? [confirm, thirty, skip] : [open],
                                    intentIdentifiers: [], options: [])
-        }))
+        }).union([UNNotificationCategory(identifier: Self.strictCategory, actions: [confirmInApp, thirty, skip], intentIdentifiers: [], options: [])]))
     }
 
     func refreshStatus() async {
@@ -40,7 +48,8 @@ final class NotificationService: NSObject {
 
     @discardableResult
     func requestAuthorization() async -> Bool {
-        guard !ProcessInfo.processInfo.arguments.contains("-uitest") else { return false }
+        let arguments = ProcessInfo.processInfo.arguments
+        guard !arguments.contains("-uitest") || arguments.contains("-notify") else { return false }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         await refreshStatus()
         return granted
@@ -71,7 +80,7 @@ final class NotificationService: NSObject {
             content.title = item.title
             content.body = item.body
             content.sound = item.playsSound ? .default : nil
-            content.categoryIdentifier = item.kind.rawValue
+            content.categoryIdentifier = item.needsApp ? Self.strictCategory : item.kind.rawValue
             content.interruptionLevel = item.isTimeSensitive ? .timeSensitive : .active
             content.userInfo = ["source": item.sourceID.uuidString]
             content.threadIdentifier = item.kind.rawValue
@@ -110,20 +119,29 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         [.banner, .list, .sound]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let content = response.notification.request.content
-        guard let text = content.userInfo["source"] as? String, let id = UUID(uuidString: text) else { return }
-        let action: Action
-        switch response.actionIdentifier {
-        case "complete": action = .complete(id)
-        case "snooze5": action = .snooze(id, minutes: 5)
-        case "snooze15": action = .snooze(id, minutes: 15)
-        case "tomorrow": action = .tomorrow(id)
-        case UNNotificationDismissActionIdentifier: return
-        default: action = .open(NotificationKind(rawValue: content.categoryIdentifier) ?? .reminder, id)
+    /// Bewusst nicht als `async`: iOS erwartet die Rückmeldung auf dem Haupt-Thread und beendet die App sonst.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        let action = Self.action(for: response)
+        Task { @MainActor in
+            if let action { await onAction?(action) }
+            completionHandler()
         }
-        await perform(action)
     }
 
-    private func perform(_ action: Action) async { await onAction?(action) }
+    nonisolated private static func action(for response: UNNotificationResponse) -> Action? {
+        let content = response.notification.request.content
+        guard let text = content.userInfo["source"] as? String, let id = UUID(uuidString: text) else { return nil }
+        let day = Day(response.notification.date)
+        switch response.actionIdentifier {
+        case "complete": return .complete(id)
+        case "snooze5": return .snooze(id, minutes: 5)
+        case "snooze15": return .snooze(id, minutes: 15)
+        case "snooze30": return .snooze(id, minutes: 30)
+        case "tomorrow": return .tomorrow(id)
+        case "confirm": return .confirm(id, day)
+        case "skip": return .skip(id, day)
+        case UNNotificationDismissActionIdentifier: return nil
+        default: return .open(content.categoryIdentifier == strictCategory ? .commitment : NotificationKind(rawValue: content.categoryIdentifier) ?? .reminder, id, day)
+        }
+    }
 }

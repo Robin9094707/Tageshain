@@ -23,4 +23,6 @@ Das Xcode-Projekt entsteht mit XcodeGen aus `project.yml` und liegt nicht im Rep
 - **Wecker.** Einfache Wochenserien nutzen den nativen AlarmKit-Wochenplan ohne Enddatum. Komplexe Serien werden als feste Termine bis zu 60 Tage voraus geplant, höchstens 60 gleichzeitig und fair verteilt. Der Diagnosebereich zeigt, bis wann.
 - **Mitteilungen.** iOS erlaubt 64. Ortsregeln belegen Plätze, der Rest geht an die nächsten Termine.
 - **Widgets** lesen nur `widget-snapshot.json` in der App-Gruppe. Therapie, Stimmung und Standorte stehen dort nie.
+- **Widget-Werkstatt.** `DesignForeground` und `DesignBackground` in `Shared` zeichnen Entwürfe in App und Widget gleich. Bilder stehen als kleine Fassungen in `widget-photos` und nur, wenn Titel in Widgets erlaubt sind.
+- **Mitteilungsziele.** Alle angetippten Mitteilungen und Widget-Links laufen über `AppModel.open(_:id:day:)`. Das Ziel wartet bei geschützter App bis zum Entsperren und ersetzt nie einen offenen Editor.
 - **Assistent.** Bekannte Sätze versteht ein deterministischer Parser. Nur für den Rest wird das On-Device-Modell gefragt. Ergebnis ist immer eine typisierte Aktion, die bestätigt werden muss. Löschen gibt es nicht.

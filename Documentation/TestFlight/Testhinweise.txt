@@ -10,6 +10,11 @@ Bitte besonders testen:
 • Erscheinungsbild mit Liquid Glass, hell und dunkel, große Schrift
 • Therapie-Zeitplanung: Kreis, Übernahme für alle Termine, laufende Stunde, Live-Aktivität
 • Neu: Willkommensseite, Vorfreude, Atempause und Mein Hain (Heute und Mehr)
+• Neu: Mitteilung antippen – erscheint die Vorschau, öffnet sich der richtige Eintrag, auch bei geschützter App?
+• Neu: Dranbleiben – fragt Tageshain nach und ist nach der Antwort Ruhe?
+• Neu: Zeitleiste in der Planung, Countdowns mit eigenem Bild
+• Neu: Widget-Werkstatt und Widgets auf dem Home-Bildschirm, auch getönt und durchsichtig
+• Neu: Haptik in verschiedenen Stärken (Mehr, Erscheinungsbild)
 • Standorterinnerungen: Ankunft und Verlassen
 • Daten: App beenden, iPhone neu starten, App aktualisieren – ist alles noch da?
 • Berechtigungen: ablehnen und später erlauben

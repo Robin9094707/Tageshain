@@ -2,7 +2,7 @@ import SwiftUI
 import TageshainCore
 
 extension AppModel {
-    func grove(containing day: Day) -> GroveWeek { GroveWeek(containing: day, reminders: reminders, logs: routineLogs) }
+    func grove(containing day: Day) -> GroveWeek { GroveWeek(containing: day, reminders: reminders, logs: routineLogs, commitments: commitments) }
 }
 
 struct GroveCard: View {
@@ -44,26 +44,7 @@ struct GroveScene: View {
     var body: some View {
         let counts = week.counts
         VStack(spacing: 6) {
-            Canvas { context, size in
-                let ground = size.height * 0.86
-                var hill = Path()
-                hill.move(to: CGPoint(x: 0, y: size.height))
-                hill.addLine(to: CGPoint(x: 0, y: ground))
-                hill.addQuadCurve(to: CGPoint(x: size.width, y: ground), control: CGPoint(x: size.width / 2, y: ground - size.height * 0.12))
-                hill.addLine(to: CGPoint(x: size.width, y: size.height))
-                context.fill(hill, with: .color(theme.accent.opacity(0.28)))
-                for i in 0..<7 {
-                    let slot = size.width / 7
-                    let x = slot * (Double(i) + 0.5)
-                    let u = x / size.width
-                    let foot = CGPoint(x: x, y: ground - size.height * 0.12 * 2 * u * (1 - u) + 3)
-                    if counts[i] > 0 {
-                        TreeDrawing.draw(in: &context, at: foot, height: min(size.height * 0.8, slot * 1.45) * (0.52 + 0.12 * Double(min(counts[i], 5) - 1)), leaf: theme.accent.mix(with: i.isMultiple(of: 2) ? .white : .black, by: 0.12), trunk: Color(hex: "#8A6A4F"))
-                    } else {
-                        context.fill(Path(ellipseIn: CGRect(x: foot.x - 3, y: foot.y - 5, width: 6, height: 5)), with: .color(theme.accent.opacity(0.5)))
-                    }
-                }
-            }
+            GroveCanvas(counts: counts, accent: theme.accent)
             .background(LinearGradient(colors: scheme == .dark ? [theme.accent.opacity(0.10), theme.accent.opacity(0.22)] : [Color(hex: "#D3EAF3"), Color(hex: "#F1F6EA")], startPoint: .top, endPoint: .bottom))
             .clipShape(.rect(cornerRadius: 18, style: .continuous))
             HStack(spacing: 0) {
@@ -105,6 +86,7 @@ struct GroveView: View {
                         number(week.tasks.reduce(0, +), "Aufgaben", "checklist")
                         number(week.routines.reduce(0, +), "Routinen", "sparkles")
                     }
+                    if !model.commitments.isEmpty { number(week.commitments.reduce(0, +), "Dranbleiben", "checkmark.seal.fill") }
                     if let best = bestDay(week) { Label(best, systemImage: "sun.max.fill").font(.subheadline).card() }
                     Text("Ein Platz ohne Baum ist völlig in Ordnung. Auch Ruhe gehört zum Wachsen.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 4)
                 }.padding().animation(theme.animation, value: offset)

@@ -120,14 +120,104 @@ import Testing
         old.dashboard = [.reminders, .progress]
         try store.save([old])
         let model = AppModel(store: store)
-        #expect(model.settings.dashboard == [.reminders, .progress, .countdown, .grove])
+        #expect(model.settings.dashboard == [.reminders, .progress, .countdown, .grove, .commitments])
         model.updateSettings { $0.dashboard.removeAll { $0 == .grove } }
-        #expect(AppModel(store: store).settings.dashboard == [.reminders, .progress, .countdown])
+        #expect(AppModel(store: store).settings.dashboard == [.reminders, .progress, .countdown, .commitments])
+        // Wer schon die letzte Version hatte, bekommt nur die neue Karte.
+        let second = try RecordStore(url: nil)
+        old.dashboard = [.reminders, .countdown]
+        old.dashboardRevision = 1
+        try second.save([old])
+        #expect(AppModel(store: second).settings.dashboard == [.reminders, .countdown, .commitments])
         var c = Countdown()
         c.title = "Urlaub"
         c.day = model.today.adding(3)
         model.save(c)
         #expect(AppModel(store: store).upcomingCountdowns.map(\.item.title) == ["Urlaub"])
+    }
+
+    private func openModel() throws -> AppModel {
+        let model = AppModel(store: try RecordStore(url: nil))
+        model.updateSettings { $0.hasOnboarded = true }
+        return model
+    }
+
+    @Test func notificationTapShowsPreviewOrContent() throws {
+        let model = try openModel()
+        let r = Reminder(title: "Fenster schließen", dueDay: model.today)
+        model.save(r)
+        model.open(.reminder, id: r.id)
+        #expect(model.router.preview?.id == r.id && model.router.sheet == nil)
+        model.router.preview = nil
+        model.updateSettings { $0.notificationOpensPreview = false }
+        model.open(.reminder, id: r.id)
+        #expect(model.router.preview == nil && model.router.tab == .lists)
+        if case .reminder(let shown)? = model.router.sheet { #expect(shown.id == r.id) } else { Issue.record("Erinnerung nicht geöffnet") }
+        // Ein offener Editor wird nie ersetzt.
+        model.router.sheet = .grove
+        model.open(.reminder, id: r.id)
+        if case .grove? = model.router.sheet {} else { Issue.record("Offenes Fenster wurde ersetzt") }
+        // Gelöschtes ergibt einen Hinweis statt eines leeren Fensters.
+        model.open(.event, id: UUID())
+        #expect(model.alertMessage != nil)
+    }
+
+    @Test func notificationTapWaitsForUnlock() throws {
+        let model = try openModel()
+        model.updateSettings { $0.locksApp = true }
+        model.lock.isUnlocked = false
+        let r = Reminder(title: "Privat", dueDay: model.today)
+        model.save(r)
+        model.open(.reminder, id: r.id)
+        #expect(model.router.preview == nil && model.router.pendingTarget != nil)
+        model.lock.isUnlocked = true
+        model.showPendingTarget()
+        #expect(model.router.preview?.id == r.id && model.router.pendingTarget == nil)
+    }
+
+    @Test func strictCommitmentsNeedTheApp() async throws {
+        let model = try openModel()
+        var simple = model.newCommitment()
+        simple.title = "Lüften"
+        simple.confirmation = .tap
+        var strict = model.newCommitment()
+        strict.title = "Duschen"
+        strict.confirmation = .phrase
+        model.save([simple, strict])
+        await model.handle(IntentCommand.confirmCommitment(simple.id))
+        await model.handle(IntentCommand.confirmCommitment(strict.id))
+        #expect(model.commitments.first { $0.id == simple.id }?.entry(on: model.today)?.isDone == true)
+        #expect(model.commitments.first { $0.id == strict.id }?.entry(on: model.today) == nil)
+    }
+
+    @Test func widgetContentStaysPrivate() throws {
+        let model = try openModel()
+        var photo = StoredPhoto()
+        photo.jpeg = Data([1])
+        var c = model.newCountdown()
+        c.title = "Geheim"
+        c.photoID = photo.id
+        model.save(c, photo: photo)
+        var therapy = TherapySession()
+        therapy.day = model.today
+        therapy.title = "Therapiestunde"
+        model.save(therapy)
+        #expect(model.makeSnapshot(showTitles: true).countdowns.first?.title == "Geheim")
+        let hidden = model.makeSnapshot(showTitles: false)
+        #expect(hidden.countdowns.first?.title != "Geheim" && hidden.countdowns.first?.photoID == nil)
+        for show in [true, false] {
+            let text = String(decoding: try JSONEncoder().encode(model.makeSnapshot(showTitles: show)), as: UTF8.self)
+            #expect(!text.contains("Therapiestunde"))
+        }
+        // Ein ersetztes Bild verschwindet, ein noch genutztes bleibt.
+        var d = WidgetDesign()
+        d.photoID = photo.id
+        model.save(d, photo: nil)
+        c.photoID = nil
+        model.save(c, photo: nil)
+        #expect(model.photos.count == 1)
+        model.remove(d)
+        #expect(model.photos.isEmpty)
     }
 
     @Test func bundledSoundsExist() {

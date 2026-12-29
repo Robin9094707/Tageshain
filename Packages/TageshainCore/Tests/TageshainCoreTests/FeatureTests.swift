@@ -415,3 +415,93 @@ import Testing
         #expect(week.counts == [1, 0, 1, 0, 0, 0, 1] && week.total == 3)
     }
 }
+
+@Suite struct CommitmentTests {
+    let berlin = TimeZone(identifier: "Europe/Berlin")!
+    let monday = Day(2026, 12, 28)
+
+    private func shower() -> Commitment {
+        var c = Commitment()
+        c.title = "Duschen"
+        c.startDay = monday
+        c.recurrence = RecurrenceRule(.weekly, weekdays: [1, 3, 5])
+        c.time = TimeOfDay(18)
+        c.repeats = 2
+        return c
+    }
+
+    private func fires(_ c: Commitment, at time: TimeOfDay, on day: Day) -> [PlannedNotification] {
+        var input = NotificationInput()
+        input.commitments = [c]
+        return NotificationPlanner.plan(input, now: day.date(at: time, timeZone: berlin), calendar: WorkCalendar(), timeZone: berlin)
+    }
+
+    @Test func asksUntilAnswered() {
+        var c = shower()
+        let first = day(monday, fires(c, at: TimeOfDay(12), on: monday))
+        #expect(first.map { TimeOfDay($0.fireDate, timeZone: berlin).text } == ["18:00", "18:30", "19:00"])
+        #expect(first.allSatisfy { $0.needsApp })
+        c.answer(on: monday, isDone: true, now: Date(timeIntervalSince1970: 0))
+        #expect(day(monday, fires(c, at: TimeOfDay(12), on: monday)).isEmpty)
+        #expect(!fires(c, at: TimeOfDay(12), on: monday).isEmpty)
+        c.answer(on: monday, isDone: false, now: Date(timeIntervalSince1970: 0))
+        #expect(c.entries.count == 1 && c.state(on: monday, calendar: WorkCalendar()) == .skipped)
+    }
+
+    private func day(_ d: Day, _ list: [PlannedNotification]) -> [PlannedNotification] { list.filter { Day($0.fireDate, timeZone: berlin) == d } }
+
+    @Test func snoozeReplacesEarlierQuestions() {
+        var c = shower()
+        c.snoozedUntil = monday.date(at: TimeOfDay(18, 45), timeZone: berlin)
+        #expect(day(monday, fires(c, at: TimeOfDay(18, 10), on: monday)).map { TimeOfDay($0.fireDate, timeZone: berlin).text } == ["18:45", "19:00"])
+    }
+
+    @Test func neverAsksPastMidnightAndRespectsPause() {
+        var c = shower()
+        c.time = TimeOfDay(23, 30)
+        #expect(c.askMinutes == [1410])
+        c.isPaused = true
+        #expect(fires(c, at: TimeOfDay(12), on: monday).isEmpty)
+    }
+
+    @Test func tallyIgnoresOpenToday() {
+        var c = shower()
+        c.answer(on: monday, isDone: true, now: Date(timeIntervalSince1970: 0))
+        let wednesday = Day(2026, 12, 30)
+        let t = c.tally(in: monday...wednesday, today: wednesday, calendar: WorkCalendar())
+        #expect(t.done == 1 && t.due == 1)
+        #expect(GroveWeek(containing: monday, reminders: [], logs: [], commitments: [c]).total == 1)
+    }
+
+    @Test func countdownUnits() {
+        var c = Countdown()
+        c.day = Day(2027, 1, 14)
+        let now = monday.date(at: TimeOfDay(12), timeZone: berlin)
+        func text(_ c: Countdown) -> String { c.display(now: now, timeZone: berlin).map { "\($0.value) \($0.label)" } ?? "" }
+        #expect(text(c) == "17 Tage")
+        c.unit = .weeks
+        #expect(text(c) == "2 Wochen, 3 Tage")
+        c.unit = .hours
+        c.time = TimeOfDay(18)
+        #expect(text(c) == "17 Tage, 6 Std.")
+        c.day = monday
+        #expect(text(c) == "6 Stunden")
+        c.startDay = Day(2026, 12, 18)
+        c.day = Day(2027, 1, 7)
+        #expect(c.progress(on: monday) == 0.5)
+    }
+
+    @Test func timelineCollectsEverything() {
+        var input = TimelineBuilder.Input()
+        input.events = [PlannerEvent(title: "Arbeit", day: monday, start: TimeOfDay(17), duration: 90)]
+        input.reminders = [Reminder(title: "Brief", dueDay: monday), Reminder(title: "Anruf", dueDay: monday, dueTime: TimeOfDay(9), recurrence: RecurrenceRule(.daily))]
+        input.alarms = [AlarmDefinition(name: "Wecker", time: TimeOfDay(7), schedule: .daily)]
+        input.commitments = [shower()]
+        let items = TimelineBuilder.items(on: monday, input, calendar: WorkCalendar())
+        #expect(items.map(\.title) == ["Brief", "Wecker", "Anruf", "Arbeit", "Duschen"])
+        #expect(items.last?.timeText == "18:00")
+        let columns = TimelineBuilder.columns(items)
+        #expect(columns[items[3].id]?.count == 2 && columns[items[4].id]?.column == 1 && columns[items[1].id]?.count == 1)
+        #expect(TimelineBuilder.items(on: monday.adding(1), input, calendar: WorkCalendar()).map(\.title) == ["Wecker", "Anruf"])
+    }
+}

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum NotificationKind: String, Codable, CaseIterable, Identifiable, Sendable {
-    case reminder, event, routine, therapy, therapySegment, timer, shopping, location, household
+    case reminder, event, routine, therapy, therapySegment, timer, shopping, location, household, commitment, countdown
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -14,6 +14,8 @@ public enum NotificationKind: String, Codable, CaseIterable, Identifiable, Senda
         case .shopping: "Einkaufslisten"
         case .location: "Orte"
         case .household: "Haushalt & Müllabfuhr"
+        case .commitment: "Dranbleiben"
+        case .countdown: "Vorfreude"
         }
     }
 }
@@ -34,6 +36,8 @@ public struct PlannedNotification: Hashable, Identifiable, Sendable {
     public var playsSound: Bool
     public var isTimeSensitive: Bool
     public var sourceID: UUID
+    /// Die Bestätigung ist nur in der App möglich.
+    public var needsApp = false
 }
 
 /// Alles, woraus Mitteilungen entstehen können.
@@ -42,6 +46,8 @@ public struct NotificationInput: Sendable {
     public var events: [PlannerEvent] = []
     public var routines: [Routine] = []
     public var therapy: [TherapySession] = []
+    public var commitments: [Commitment] = []
+    public var countdowns: [Countdown] = []
     /// Timer ohne AlarmKit-Alarm.
     public var timers: [TimerItem] = []
     public var preferences: [String: NotificationPreference] = [:]
@@ -66,14 +72,14 @@ public enum NotificationPlanner {
         let range = today...today.adding(horizonDays)
 
         func add(_ kind: NotificationKind, _ source: UUID, _ fire: Date, _ title: String, _ body: String,
-                 sound: Bool? = nil, timeSensitive: Bool? = nil) {
+                 sound: Bool? = nil, timeSensitive: Bool? = nil, needsApp: Bool = false) {
             let pref = input.preferences[kind.rawValue] ?? NotificationPreference()
             guard pref.isEnabled, fire > now else { return }
             let playsSound = sound ?? pref.playsSound
             let urgent = timeSensitive ?? pref.isTimeSensitive
-            let key = "\(kind.rawValue)|\(source)|\(Int(fire.timeIntervalSince1970))|\(title)|\(body)|\(playsSound)|\(urgent)"
+            let key = "\(kind.rawValue)|\(source)|\(Int(fire.timeIntervalSince1970))|\(title)|\(body)|\(playsSound)|\(urgent)" + (needsApp ? "|app" : "")
             result.append(PlannedNotification(id: "tg." + StableID.uuid(key).uuidString, kind: kind, fireDate: fire, title: title,
-                                              body: body, playsSound: playsSound, isTimeSensitive: urgent, sourceID: source))
+                                              body: body, playsSound: playsSound, isTimeSensitive: urgent, sourceID: source, needsApp: needsApp))
         }
 
         for r in input.reminders where r.isActive && r.notifies {
@@ -140,6 +146,27 @@ public enum NotificationPlanner {
                         input.discreetTherapy ? "Termin" : t.title, lead == 0 ? "Jetzt" : leadText(lead))
                 }
             }
+        }
+
+        for c in input.commitments {
+            let urgent = c.isTimeSensitive || (input.preferences[NotificationKind.commitment.rawValue]?.isTimeSensitive ?? false)
+            let strict = c.confirmation != .tap
+            for day in Day.range(today, today.adding(14)) where c.state(on: day, calendar: calendar) == .open {
+                let snoozed = c.snoozedUntil.flatMap { $0 > now && Day($0, timeZone: timeZone) == day ? $0 : nil }
+                if let snoozed { add(.commitment, c.id, snoozed, c.title, "Hast du es inzwischen geschafft?", timeSensitive: urgent, needsApp: strict) }
+                // Nachfragen nur für die nächsten Tage, damit andere Mitteilungen Platz behalten.
+                for (i, minute) in c.askMinutes.enumerated() where i == 0 || today.days(until: day) <= 2 {
+                    let fire = day.date(at: TimeOfDay(minutes: minute), timeZone: timeZone)
+                    if let snoozed, fire <= snoozed { continue }
+                    add(.commitment, c.id, fire, c.title, i == 0 ? "Zeit dafür. Bestätige, wenn du es gemacht hast." : "Hast du es schon geschafft?", timeSensitive: urgent, needsApp: strict)
+                }
+            }
+        }
+
+        for c in input.countdowns where c.notifies {
+            guard let day = c.next(from: today) else { continue }
+            add(.countdown, c.id, day.adding(-1).date(at: input.allDayTime, timeZone: timeZone), c.title, "Morgen ist es so weit.")
+            add(.countdown, c.id, day.date(at: min(input.allDayTime, c.time ?? input.allDayTime), timeZone: timeZone), c.title, "Heute ist es so weit.")
         }
 
         for t in input.timers where t.phase == .running {

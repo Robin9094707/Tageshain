@@ -3,10 +3,10 @@ import TageshainCore
 import UniformTypeIdentifiers
 
 struct PlannerView: View {
-    enum Mode: String, CaseIterable { case day = "Tag", week = "Woche", month = "Monat", list = "Kommend" }
+    enum Mode: String, CaseIterable { case flow = "Zeitleiste", day = "Tag", week = "Woche", month = "Monat", list = "Kommend" }
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
-    @State private var mode: Mode = .day
+    @State private var mode: Mode = .flow
     @State private var showsTemplates = false
     @State private var showsImport = false
     @State private var showsCalendarImport = false
@@ -21,13 +21,14 @@ struct PlannerView: View {
                 Picker("Ansicht", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8)
                 switch mode {
+                case .flow: FlowTimeline(day: $router.plannerDay)
                 case .day:
                     DayNavigator(day: $router.plannerDay, step: 1)
                     DayTimeline(day: router.plannerDay)
                 case .week:
                     DayNavigator(day: $router.plannerDay, step: 7)
                     WeekView(day: $router.plannerDay) { mode = .day }
-                case .month: MonthView(day: $router.plannerDay) { mode = .day }
+                case .month: MonthView(day: $router.plannerDay) { mode = .flow }
                 case .list: UpcomingView()
                 }
             }
@@ -36,7 +37,7 @@ struct PlannerView: View {
             .navigationTitle("Planung").navigationBarTitleDisplayMode(.inline)
             .overlay(alignment: .bottomTrailing) { FloatingAddButton(label: "Termin hinzufügen") { add(.event) } }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Heute") { router.plannerDay = model.today } }
+                ToolbarItem(placement: .topBarLeading) { Button("Heute") { Haptics.play(.tap); router.plannerDay = model.today } }
                 ToolbarItem {
                     Menu("Mehr", systemImage: "ellipsis") {
                         Button("Zeitblock", systemImage: "rectangle.stack.badge.plus") { add(.block) }

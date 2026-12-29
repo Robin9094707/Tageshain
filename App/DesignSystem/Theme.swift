@@ -258,9 +258,10 @@ struct WeekdayPicker: View {
 struct FloatingAddButton: View {
     let label: LocalizedStringKey
     let action: () -> Void
+    @State private var taps = 0
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 34, height: 34)
+        Button { taps += 1; Haptics.play(.tap); action() } label: {
+            Image(systemName: "plus").symbolEffect(.rotate, value: taps).font(.title2.weight(.semibold)).frame(width: 34, height: 34)
         }
         .buttonStyle(.glassProminent).buttonBorderShape(.circle)
         .padding(20)

@@ -25,6 +25,9 @@ extension ShoppingList: StoredCollection { @MainActor static var path: Reference
 extension Vacation: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Vacation]> { \.vacations } }
 extension Place: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Place]> { \.places } }
 extension LocationRule: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [LocationRule]> { \.locationRules } }
+extension Commitment: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Commitment]> { \.commitments } }
+extension StoredPhoto: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [StoredPhoto]> { \.photos } }
+extension WidgetDesign: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [WidgetDesign]> { \.designs } }
 extension Countdown: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Countdown]> { \.countdowns } }
 
 /// Zentraler Zustand der App. Oberflächen lesen hier und ändern Daten ausschließlich über
@@ -49,6 +52,9 @@ final class AppModel {
     var places: [Place] = []
     var locationRules: [LocationRule] = []
     var countdowns: [Countdown] = []
+    var commitments: [Commitment] = []
+    var photos: [StoredPhoto] = []
+    var designs: [WidgetDesign] = []
     private(set) var settings = AppSettings()
 
     let router = Router()
@@ -105,12 +111,18 @@ final class AppModel {
         places = store.load(Place.self).sorted { $0.name < $1.name }
         locationRules = store.load(LocationRule.self)
         countdowns = store.load(Countdown.self)
+        commitments = store.load(Commitment.self).sorted { ($0.time, $0.title) < ($1.time, $1.title) }
+        photos = store.load(StoredPhoto.self)
+        designs = store.load(WidgetDesign.self).sorted { $0.name < $1.name }
+        Haptics.appearance = settings.appearance
         if storedSettings == nil {
-            settings.dashboardRevision = 1
-        } else if settings.dashboardRevision < 1 {
+            settings.dashboardRevision = 2
+        } else if settings.dashboardRevision < 2 {
             updateSettings { s in
-                s.dashboard += [.countdown, .grove].filter { !s.dashboard.contains($0) }
-                s.dashboardRevision = 1
+                var new: [DashboardCard] = [.commitments]
+                if s.dashboardRevision < 1 { new = [.countdown, .grove] + new }
+                s.dashboard += new.filter { !s.dashboard.contains($0) }
+                s.dashboardRevision = 2
             }
         }
     }
@@ -154,6 +166,7 @@ final class AppModel {
         change(&copy)
         guard copy != settings, persist({ try store.save([copy]) }) else { return }
         settings = copy
+        Haptics.appearance = copy.appearance
         scheduleSync()
     }
 
@@ -205,6 +218,8 @@ final class AppModel {
         input.events = settings.householdEnabled ? events : events.filter { $0.style != .household }
         input.routines = routines
         input.therapy = settings.therapyEnabled ? sessions : []
+        input.commitments = commitments
+        input.countdowns = countdowns
         input.timers = timers.filter { $0.phase == .running && !alarmService.covers($0) }
         input.preferences = settings.notificationPreferences
         input.discreetTherapy = settings.discreetTherapy
@@ -323,7 +338,7 @@ final class Router {
     enum Sheet: Identifiable, Hashable {
         case reminder(Reminder), event(PlannerEvent), alarm(AlarmDefinition), timer, shopping(UUID?), routine(Routine)
         case therapy(TherapySession), assistant, runRoutine(UUID)
-        case countdown(Countdown), breathing, grove
+        case countdown(Countdown), breathing, grove, commitment(Commitment), design(WidgetDesign)
         var id: String {
             switch self {
             case .reminder(let r): "reminder-\(r.id)"
@@ -336,6 +351,8 @@ final class Router {
             case .assistant: "assistant"
             case .countdown(let c): "countdown-\(c.id)"
             case .breathing: "breathing"
+            case .commitment(let c): "commitment-\(c.id)"
+            case .design(let d): "design-\(d.id)"
             case .grove: "grove"
             case .runRoutine(let id): "run-\(id)"
             }
@@ -347,6 +364,13 @@ final class Router {
     var listSection = 0
     var plannerDay = Day(.now)
     var sheet: Sheet?
+    /// Vorschau nach dem Antippen einer Mitteilung.
+    var preview: ContentTarget?
+    /// Wird nach dem Schließen der Vorschau geöffnet.
+    var contentAfterPreview: ContentTarget?
+    /// Wartet, bis die App entsperrt ist.
+    var pendingTarget: ContentTarget?
+    var toast: Toast?
     var wakeAlarmID: UUID?
     var morePath = NavigationPath()
 }

@@ -42,7 +42,6 @@ final class Bootstrap {
             if arguments.contains("-demo") { DemoData.fill(model) }
             #endif
             RecordStore.setExcludedFromBackup(!model.settings.includesInBackup)
-            Haptics.isEnabled = model.settings.appearance.haptics
             IntentBridge.handler = { [weak model] in await model?.handle($0) }
             model.router.tab = Router.Tab(rawValue: model.settings.startTab) ?? .today
             self.model = model
@@ -86,12 +85,17 @@ struct RootView: View {
         ZStack {
             if model.settings.hasOnboarded { tabs(router) } else { OnboardingView() }
             FallingLeaves(trigger: model.celebration).ignoresSafeArea()
+            ToastOverlay()
             if model.settings.locksApp && !model.lock.isUnlocked { LockView() } else if phase != .active && hidesContent { PrivacyCover() }
         }
         .environment(\.theme, theme)
         .tint(theme.accent)
         .preferredColorScheme(theme.colorScheme)
-        .sheet(item: $router.sheet) { SheetContent(sheet: $0).environment(\.theme, theme).tint(theme.accent).preferredColorScheme(theme.colorScheme) }
+        .sheet(item: $router.sheet) { SheetContent(sheet: $0).modifier(PreviewHost(isActive: true, isNested: true)).environment(\.theme, theme).tint(theme.accent).preferredColorScheme(theme.colorScheme) }
+        .modifier(PreviewHost(isActive: router.sheet == nil))
+        .onChange(of: model.lock.isUnlocked) { _, open in if open { model.showPendingTarget() } }
+        .onChange(of: model.settings.hasOnboarded) { model.showPendingTarget() }
+        .onChange(of: router.tab) { Haptics.play(.selection) }
         .fullScreenCover(isPresented: Binding(get: { router.wakeAlarmID != nil }, set: { if !$0 { router.wakeAlarmID = nil } })) {
             if let id = router.wakeAlarmID { WakeChallengeView(alarmID: id).environment(\.theme, theme).tint(theme.accent) }
         }
@@ -128,7 +132,8 @@ struct RootView: View {
             Tab(Router.Tab.more.title, systemImage: Router.Tab.more.symbol, value: .more) { MoreView() }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // In der endlosen Zeitleiste würde die Leiste sonst fast immer eingeklappt bleiben.
+        .tabBarMinimizeBehavior(router.tab == .planner ? .never : .onScrollDown)
     }
 }
 
@@ -146,6 +151,8 @@ struct SheetContent: View {
         case .assistant: AssistantView()
         case .countdown(let c): CountdownEditor(item: c)
         case .breathing: BreathingView()
+        case .commitment(let c): CommitmentEditor(item: c)
+        case .design(let d): DesignEditor(design: d)
         case .grove: GroveView()
         case .runRoutine(let id): RoutineRunView(routineID: id)
         }

@@ -47,19 +47,20 @@ struct DashboardView: View {
     private var header: some View {
         let now = TimeOfDay(.now)
         let hour = Double(now.minutes) / 60
-        let phase = DayPhase(hour: hour)
-        return VStack(alignment: .leading, spacing: 4) {
+        return Button { Haptics.play(.tap); model.router.plannerDay = model.today; model.router.tab = .planner } label: { VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: greeting).font(.title.bold())
             Text(verbatim: GermanText.long(model.today)).font(.subheadline.weight(.medium)).opacity(0.85)
             if let holiday = model.workCalendar.holiday(on: model.today) { Label(holiday.name, systemImage: "star.fill").font(.subheadline.weight(.medium)).opacity(0.85) }
             Spacer(minLength: 92)
         }
-        .foregroundStyle(phase.text)
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(Sky.text(hour))
         .padding(20).frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-        .background { Landscape(hour: hour) }
+        .background { Landscape(hour: hour, accent: theme.accent) }
         .clipShape(.rect(cornerRadius: 28, style: .continuous))
         .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
         .accessibilityElement(children: .combine)
+        }.buttonStyle(.plain).accessibilityHint("Öffnet die Zeitleiste")
     }
 
     @ViewBuilder
@@ -77,6 +78,7 @@ struct DashboardView: View {
         case .therapy: if model.settings.therapyEnabled { TherapyCard() }
         case .countdown: CountdownCard()
         case .grove: GroveCard()
+        case .commitments: CommitmentCard()
         }
     }
 }
@@ -128,6 +130,7 @@ private struct QuickActionsCard: View {
                     Action(id: "Einkauf", symbol: "cart.badge.plus", sheet: .shopping(nil)),
                     Action(id: "Routine", symbol: "sparkles", sheet: .routine(routine)),
                     Action(id: "Atempause", symbol: "wind", sheet: .breathing, adds: false),
+                    Action(id: "Vorhaben", symbol: "checkmark.seal", sheet: .commitment(model.newCommitment())),
                     Action(id: "Vorfreude", symbol: "gift", sheet: .countdown(model.newCountdown()))]
         if model.settings.therapyEnabled {
             var s = TherapySession()
@@ -142,7 +145,7 @@ private struct QuickActionsCard: View {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
                     ForEach(actions) { action in
-                        Button { model.router.sheet = action.sheet } label: {
+                        Button { Haptics.play(.tap); model.router.sheet = action.sheet } label: {
                             VStack(spacing: 6) {
                                 Image(systemName: action.symbol).font(.title3).frame(height: 24)
                                 Text(verbatim: action.id).font(.caption.weight(.medium))

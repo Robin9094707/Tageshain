@@ -12,6 +12,11 @@ Alle Einträge liegen in einer SwiftData-Tabelle `StoredRecord` (ID, Art, JSON-I
 ## Änderungen an der Tabelle selbst
 `SchemaV2` anlegen, `SchemaV1` unverändert lassen und eine Stufe in `TageshainMigrationPlan` ergänzen. Zusätzlich einen Test schreiben, der eine Datei mit altem Schema öffnet.
 
+## Neue Arten von Einträgen
+Eine neue Art (`RecordKind`) braucht keine Tabellenänderung. Bilder (`photo`) liegen als verkleinertes JPEG im Inhalt und sind damit Teil jeder Sicherung. Die kleineren Fassungen für Widgets in der App-Gruppe werden daraus jederzeit neu erzeugt.
+
+Neue Karten der Heute-Ansicht werden über `dashboardRevision` genau einmal ergänzt. Danach zählt nur, was der Benutzer eingestellt hat.
+
 ## Wenn etwas schiefgeht
 - Nicht lesbare Einträge bleiben gespeichert, werden unter „Datenschutz & Sicherung“ gemeldet und sind in jeder Sicherung enthalten.
 - Lässt sich die Datenbank nicht öffnen, erscheint eine Wiederherstellungsansicht. Es wird nichts gelöscht.

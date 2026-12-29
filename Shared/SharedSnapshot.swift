@@ -19,6 +19,32 @@ struct SharedSnapshot: Codable, Hashable {
         var total: Int
     }
 
+    struct CommitmentState: Codable, Hashable, Identifiable {
+        var id: UUID
+        var title: String
+        var symbol: String
+        var colorHex: String
+        var time: TimeOfDay
+        var isDone: Bool
+        /// Bestätigung nur in der App möglich.
+        var needsApp: Bool
+    }
+    /// Plan eines Tages für Widgets, ohne Therapie.
+    struct DayPlan: Codable, Hashable {
+        struct Entry: Codable, Hashable, Identifiable {
+            var id: String
+            var title: String
+            var symbol: String
+            var colorHex: String
+            var start: Int?
+            var minutes: Int
+            var isDone: Bool
+        }
+        var day: Day
+        var entries: [Entry]
+        var commitments: [CommitmentState]
+    }
+
     var updatedAt = Date(timeIntervalSince1970: 0)
     var accentHex = "#3E7D5A"
     var openToday: [Item] = []
@@ -35,6 +61,29 @@ struct SharedSnapshot: Codable, Hashable {
     var vacationTitle: String?
     var vacationStart: Date?
     var vacationEnd: Date?
+    var plans: [DayPlan] = []
+    var countdowns: [Countdown] = []
+    var designs: [WidgetDesign] = []
+    var groveStart: Day?
+    var groveCounts: [Int] = []
+
+    func plan(on day: Day) -> DayPlan? { plans.first { $0.day == day } }
+    func commitments(on day: Day) -> [CommitmentState] { plan(on: day)?.commitments ?? [] }
+    func grove(on day: Day) -> [Int] { groveStart == day.startOfWeek && groveCounts.count == 7 ? groveCounts : Array(repeating: 0, count: 7) }
+    /// Gewählter Countdown, sonst der nächste.
+    func countdown(_ id: UUID?, at date: Date) -> Countdown? {
+        let today = Day(date)
+        if let id, let found = countdowns.first(where: { $0.id == id }) { return found }
+        return countdowns.filter { $0.next(from: today) != nil }.min { $0.next(from: today)! < $1.next(from: today)! }
+    }
+
+    // MARK: Bilder für Widgets
+
+    static var photoFolder: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)?.appending(path: "widget-photos", directoryHint: .isDirectory) }
+    static func photo(_ id: UUID?) -> UIImage? {
+        guard let id, let url = photoFolder?.appending(path: "\(id.uuidString).jpg") else { return nil }
+        return UIImage(contentsOfFile: url.path(percentEncoded: false))
+    }
 
     static let groupID = "group.de.rj.tageshain"
 

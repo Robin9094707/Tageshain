@@ -18,4 +18,11 @@ Erste Version für TestFlight.
 - Vorfreude: Tage bis zu schönen Anlässen, auf Wunsch jährlich
 - Atempause: geführte Atemübung ohne Aufzeichnung
 - Mein Hain: Wochenrückblick, in dem für Erledigtes Bäume wachsen
+- Mitteilungen antippen: Vorschau mit passenden Knöpfen oder direkt der Eintrag, einstellbar; bei geschützter App erst nach dem Entsperren
+- Dranbleiben: regelmäßige Vorhaben, bei denen Tageshain nachfragt, mit Bestätigung durch Antippen, Halten oder einen Satz
+- Zeitleiste: durchgehend durch Stunden und Tage, mit wanderndem Himmel
+- Countdowns mit eigenem Bild, Uhrzeit, Einheit und Mitteilung
+- Sechs weitere Widgets und eine Widget-Werkstatt für eigene Entwürfe
+- Wecker mit Landschaft zur Weckzeit und Bestätigung nach dem Stellen
+- Einstellbare Haptik: Stärke und Gruppen
 - Verschlüsselte Sicherung mit Vorschau beim Wiederherstellen

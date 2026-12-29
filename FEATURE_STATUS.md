@@ -6,6 +6,11 @@
 | --- | --- | --- |
 | Heute-Ansicht | Umgesetzt | Karten anordnen und ausblenden, Landschaft nach Uhrzeit |
 | Vorfreude, Atempause, Mein Hain | Umgesetzt | Atempause speichert nichts, Hain wertet nur vorhandene Erledigungen aus |
+| Dranbleiben | Umgesetzt | Nachfragen bis zur Antwort, höchstens sechsmal, ohne Serien |
+| Zeitleiste | Umgesetzt | 60 Tage zurück, ein Jahr voraus |
+| Countdowns mit Bild | Umgesetzt | Bilder verkleinert, ohne Aufnahmedaten, Teil der Sicherung |
+| Widget-Werkstatt | Umgesetzt | Entwürfe erscheinen über das Widget „Mein Widget“ |
+| Haptik | Umgesetzt | Stärke und Gruppen einstellbar; nur auf einem echten iPhone spürbar |
 | Erinnerungen | Umgesetzt | Import aus Apple Erinnerungen als Kopie |
 | Wecker | Umgesetzt | Serien mit Ausnahmen bis 60 Tage voraus |
 | Feiertage, Arbeitstage, Schichten, Urlaub | Umgesetzt | 16 Bundesländer |
@@ -15,7 +20,7 @@
 | Therapieplanung | Umgesetzt | Abschaltbar, Zeiteinteilung gilt auf Wunsch für alle Termine, Live-Aktivität mit Einschränkung |
 | Einkaufslisten | Umgesetzt | |
 | Orte | Umgesetzt | Koordinaten oder aktueller Standort, bewusst ohne Karte |
-| Mitteilungen | Umgesetzt | Höchstens 64 vorgeplant |
+| Mitteilungen | Umgesetzt | Höchstens 64 vorgeplant, Antippen zeigt Vorschau oder Eintrag |
 | Hain-Assistent | Umgesetzt | Freier Dialog nur mit Apple Intelligence |
 | Siri, Spotlight | Umgesetzt | Abschaltbar, ohne Therapiedaten |
 | Widgets, Live-Aktivitäten | Umgesetzt | |

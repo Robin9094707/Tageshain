@@ -193,7 +193,7 @@ struct EditorFrame<Content: View>: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Sichern", systemImage: "checkmark") {
                             onSave()
-                            Haptics.play(.selection)
+                            Haptics.play(.added)
                             dismiss()
                         }
                         .disabled(!canSave).accessibilityIdentifier("save")

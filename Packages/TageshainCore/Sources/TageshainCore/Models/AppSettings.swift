@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable {
-    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove
+    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove, commitments
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -17,6 +17,7 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .therapy: "Nächste Therapie"
         case .countdown: "Vorfreude"
         case .grove: "Mein Hain"
+        case .commitments: "Dranbleiben"
         }
     }
     public var symbol: String {
@@ -33,6 +34,7 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .therapy: "person.2.fill"
         case .countdown: "gift.fill"
         case .grove: "tree.fill"
+        case .commitments: "checkmark.seal.fill"
         }
     }
 }
@@ -56,6 +58,23 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
             }
         }
     }
+    public enum HapticStrength: String, Codable, CaseIterable, Sendable {
+        case soft, normal, strong
+        public var title: String { ["Dezent", "Standard", "Kräftig"][Self.allCases.firstIndex(of: self)!] }
+    }
+    public enum HapticGroup: String, Codable, CaseIterable, Identifiable, Sendable {
+        case tap, slide, success, warning, breathing
+        public var id: String { rawValue }
+        public var title: String {
+            switch self {
+            case .tap: "Tippen und Schalten"
+            case .slide: "Schieben und Blättern"
+            case .success: "Hinzufügen und Erledigen"
+            case .warning: "Hinweise und Fehler"
+            case .breathing: "Atempause"
+            }
+        }
+    }
     public enum Glass: String, Codable, CaseIterable, Sendable {
         case regular, clear
         public var title: String { self == .regular ? "Regulär" : "Klar" }
@@ -75,6 +94,9 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
     public var cardHex = ""
     public var usesGradient = true
     public var haptics = true
+    public var hapticStrength: HapticStrength = .normal
+    /// Ausgeschaltete Haptik-Gruppen (`HapticGroup.rawValue`).
+    public var mutedHaptics: Set<String> = []
     public var animations = true
     public init() {}
 }
@@ -90,7 +112,7 @@ public struct AppSettings: Record {
     public var birthday: Day?
     public var startTab = "today"
     public var appearance = AppearanceSettings()
-    public var dashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .countdown, .routines, .grove, .shopping, .vacation]
+    public var dashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .commitments, .countdown, .routines, .grove, .shopping, .vacation]
     /// Stand der Karten, der schon angeboten wurde. Neue Karten erscheinen nach einem Update genau einmal von selbst.
     public var dashboardRevision = 0
     public var work = WorkSettings()
@@ -121,6 +143,8 @@ public struct AppSettings: Record {
     // Verhalten
     public var notificationPreferences: [String: NotificationPreference] = [:]
     public var showsBadge = false
+    /// Antippen einer Mitteilung zeigt zuerst eine Vorschau; sonst öffnet sich direkt der Inhalt.
+    public var notificationOpensPreview = true
     public var allDayTime = TimeOfDay(9)
     public var snoozeMinutes = 15
     public var plannerBuffer = 0
