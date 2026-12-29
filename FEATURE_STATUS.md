@@ -47,7 +47,7 @@ Stand 29.12.2026, Version 1.1.0, geprüft auf dem Mac des Eigentümers mit Xcode
 | App-Tests | 20 von 20 bestanden |
 | Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt |
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
-| Release-Archiv | für 1.1.0 noch nicht erstellt |
+| Release-Archiv | für 1.1.0 am 29.12.2026 erfolgreich gebaut (Xcode 27.3, ohne echte Signatur), Inhalt und Berechtigungen geprüft |
 | Signierung für TestFlight, Upload | noch nicht ausgeführt |
 | Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |
 
