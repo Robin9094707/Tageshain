@@ -11,7 +11,9 @@ GitHub → Repository → *Settings* → *Secrets and variables* → *Actions*:
 | `APP_STORE_CONNECT_KEY_ID` | ID des Schlüssels |
 | `APP_STORE_CONNECT_PRIVATE_KEY` | Vollständiger Inhalt der `.p8`-Datei |
 
-## 2. Freigabe schützen (empfohlen)
+## 2. Zusätzlicher Schutz (freiwillig)
+Normalerweise genügt dein Satz im Chat. Wer zusätzlich jeden Upload auf GitHub anklicken möchte:
+
 GitHub → *Settings* → *Environments* → `testflight` → *Required reviewers* → dich selbst eintragen. Dann wartet jeder Release-Lauf auf deinen Klick. Noch sicherer: die drei Secrets dort statt auf Repository-Ebene ablegen.
 
 ## 3. Vereinbarungen

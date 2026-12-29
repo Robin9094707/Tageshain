@@ -48,7 +48,6 @@ Stand 29.12.2026 für Commit `6684470`, geprüft auf dem Mac des Eigentümers mi
 ## Nächste Schritte
 1. Alle 13 Oberflächentests und das Release-Archiv (`Scripts/archive.sh`) für den aktuellen Stand ausführen.
 2. Aktuelle Fassung auf dem iPhone installieren und die Checkliste in `TESTING.md` durchgehen.
-3. Der Eigentümer prüft `.github/workflows/testflight.yml` und gibt die Nutzung der Apple-Secrets frei. **Diese Freigabe liegt noch nicht vor.**
-4. Erst danach TestFlight.
+3. TestFlight, sobald der Eigentümer es im Chat wünscht. Ein Satz genügt (siehe `CLAUDE.md`, „TestFlight-Freigabe“).
 
 Hinweis: GitHub hatte zuletzt oft keinen freien Mac. App-Tests deshalb zuerst auf dem eigenen Mac ausführen.
