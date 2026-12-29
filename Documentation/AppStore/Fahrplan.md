@@ -22,6 +22,6 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Build 3 der Store-Version zuordnen | Claude, nach dem Test | erledigt |
 | Inhaltsrechte (keine Inhalte Dritter) | Claude, nach Bestätigung | erledigt |
 | Prüfnotizen eintragen | Claude | erledigt |
-| Einreichen, Freigabe von Hand | Claude, erst nach ausdrücklichem Ja | offen |
+| Freigabe im App Store nach Apples Genehmigung | Eigentümer, oder Claude nach ausdrücklichem Ja | offen |
 
 **Vorschlag Datenschutzangaben:** „Es werden keine Daten erfasst“, weil nichts an den Entwickler übertragen wird.
