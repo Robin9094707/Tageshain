@@ -172,8 +172,9 @@ import Testing
         let data = try TolerantCodec.encode(t)
         var restored = try TolerantCodec.decode(TimerItem.self, from: data)
         #expect(abs(restored.remaining(now: now.addingTimeInterval(100)) - 200) < 0.001)
-        #expect(!restored.settle(now: now.addingTimeInterval(299)))
-        #expect(restored.settle(now: now.addingTimeInterval(500)))
+        let early = restored.settle(now: now.addingTimeInterval(299))
+        let late = restored.settle(now: now.addingTimeInterval(500))
+        #expect(!early && late)
         #expect(restored.phase == .finished)
     }
 

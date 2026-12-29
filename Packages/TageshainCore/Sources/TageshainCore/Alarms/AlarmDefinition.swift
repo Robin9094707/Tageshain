@@ -93,7 +93,7 @@ public struct AlarmDefinition: Record {
     public var confirmedDays: Set<Day> = []
 
     public init() {}
-    public init(name: String, time: TimeOfDay, schedule: Schedule = .once) {
+    public init(name: String, time: TimeOfDay = TimeOfDay(7), schedule: Schedule = .once) {
         self.name = name
         self.time = time
         self.schedule = schedule
