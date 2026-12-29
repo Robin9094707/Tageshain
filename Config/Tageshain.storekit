@@ -1,0 +1,75 @@
+{
+  "identifier": "7A6E0010",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "670000001",
+      "localizations": [
+        {
+          "description": "Freiwillige Unterstützung der Weiterentwicklung",
+          "displayName": "Kleiner Dank",
+          "locale": "de"
+        }
+      ],
+      "productID": "de.rj.tageshain.tip.small",
+      "referenceName": "Kleiner Dank",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "670000002",
+      "localizations": [
+        {
+          "description": "Freiwillige Unterstützung der Weiterentwicklung",
+          "displayName": "Ein schöner Dank",
+          "locale": "de"
+        }
+      ],
+      "productID": "de.rj.tageshain.tip.medium",
+      "referenceName": "Ein schöner Dank",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "670000003",
+      "localizations": [
+        {
+          "description": "Freiwillige Unterstützung der Weiterentwicklung",
+          "displayName": "Große Unterstützung",
+          "locale": "de"
+        }
+      ],
+      "productID": "de.rj.tageshain.tip.large",
+      "referenceName": "Große Unterstützung",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "670000004",
+      "localizations": [
+        {
+          "description": "Freiwillige Unterstützung der Weiterentwicklung",
+          "displayName": "Tageshain-Förderer",
+          "locale": "de"
+        }
+      ],
+      "productID": "de.rj.tageshain.tip.extra",
+      "referenceName": "Tageshain-Förderer",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_locale": "de",
+    "_storefront": "DEU"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

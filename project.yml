@@ -1,0 +1,126 @@
+name: Tageshain
+options:
+  bundleIdPrefix: de.rj
+  developmentLanguage: de
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    GENERATE_INFOPLIST_FILE: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    DEAD_CODE_STRIPPING: YES
+packages:
+  TageshainCore:
+    path: Packages/TageshainCore
+targets:
+  Tageshain:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - package: TageshainCore
+      - target: TageshainWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.rj.tageshain
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: Config/Tageshain.entitlements
+    info:
+      path: Config/Tageshain-Info.plist
+      properties:
+        CFBundleDisplayName: Tageshain
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations: [de]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSSupportsLiveActivities: true
+        CADisableMinimumFrameDurationOnPhone: true
+        BGTaskSchedulerPermittedIdentifiers: [de.rj.tageshain.refresh]
+        UIBackgroundModes: [fetch]
+        TGCriticalAlertsApproved: false
+        CFBundleURLTypes:
+          - CFBundleURLName: de.rj.tageshain
+            CFBundleURLSchemes: [tageshain]
+        NSAlarmKitUsageDescription: Tageshain stellt damit Wecker und Timer, die auch im Fokus und bei stummgeschaltetem iPhone klingeln.
+        NSLocationWhenInUseUsageDescription: Tageshain nutzt deinen Standort nur auf dem Gerät, um Orte zu speichern und dich dort an etwas zu erinnern.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Nur mit „Immer“ kann Tageshain Zeitfenster und Wochentage deiner Ortsregeln im Hintergrund prüfen. Es entsteht kein Bewegungsprofil, nichts verlässt dein Gerät.
+        NSRemindersFullAccessUsageDescription: Tageshain liest ausgewählte Apple-Erinnerungen, um lokale Kopien anzulegen. Die Originale werden nicht verändert.
+        NSCalendarsFullAccessUsageDescription: Tageshain liest ausgewählte Kalendertermine, um lokale Kopien anzulegen. Die Originale werden nicht verändert.
+        NSFaceIDUsageDescription: Mit Face ID schützt du deine persönlichen Bereiche in Tageshain.
+  TageshainWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+    dependencies:
+      - package: TageshainCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.rj.tageshain.widgets
+        CODE_SIGN_ENTITLEMENTS: Config/TageshainWidgets.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET_EXTENSION
+        SKIP_INSTALL: YES
+    info:
+      path: Config/TageshainWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: Tageshain
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations: [de]
+        NSAlarmKitUsageDescription: Tageshain zeigt damit laufende Timer und Wecker an.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  TageshainTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Tageshain
+      - package: TageshainCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.rj.tageshain.tests
+        GENERATE_INFOPLIST_FILE: YES
+  TageshainUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Tageshain
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.rj.tageshain.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Tageshain:
+    build:
+      targets:
+        Tageshain: all
+        TageshainTests: [test]
+        TageshainUITests: [test]
+    run:
+      storeKitConfiguration: Config/Tageshain.storekit
+    test:
+      targets:
+        - TageshainTests
+        - TageshainUITests
