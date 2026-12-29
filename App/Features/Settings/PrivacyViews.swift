@@ -174,7 +174,7 @@ private struct ImportPreview: View {
     let pending: PrivacyView.PendingImport
     @Environment(AppModel.self) private var model
     @State private var replaces = false
-    static let names = ["settings": "Einstellungen", "category": "Kategorien", "reminder": "Erinnerungen", "alarm": "Wecker", "timer": "Timer", "event": "Termine", "dayTemplate": "Planungsvorlagen", "routine": "Routinen", "routineLog": "Routine-Rückblick", "therapySession": "Therapietermine", "therapyTemplate": "Therapievorlagen", "moodEntry": "Stimmungseinträge", "shoppingList": "Einkaufslisten", "vacation": "Urlaub", "place": "Orte", "locationRule": "Ortsregeln", "alarmHistory": "Weckerverlauf"]
+    static let names = ["settings": "Einstellungen", "category": "Kategorien", "reminder": "Erinnerungen", "alarm": "Wecker", "timer": "Timer", "event": "Termine", "dayTemplate": "Planungsvorlagen", "routine": "Routinen", "routineLog": "Routine-Rückblick", "therapySession": "Therapietermine", "therapyTemplate": "Therapievorlagen", "moodEntry": "Stimmungseinträge", "shoppingList": "Einkaufslisten", "vacation": "Urlaub", "place": "Orte", "locationRule": "Ortsregeln", "alarmHistory": "Weckerverlauf", "countdown": "Vorfreude"]
     var body: some View {
         let p = pending.preview
         EditorFrame(title: "Wiederherstellen", canSave: p.newCount > 0 || (replaces && p.conflictCount > 0), onSave: {

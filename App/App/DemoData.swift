@@ -35,6 +35,24 @@ enum DemoData {
         routine.startDay = today
         model.save(routine)
         model.save(Vacation(title: "Bergurlaub", start: today.adding(12), end: today.adding(19)))
+        var concert = Countdown()
+        concert.title = "Konzert mit Freunden"
+        concert.day = today.adding(24)
+        concert.symbol = "music.note"
+        concert.colorHex = "#7A5BB0"
+        var birthday = Countdown()
+        birthday.title = "Geburtstag"
+        birthday.day = Day(2000, 3, 14)
+        birthday.symbol = "birthday.cake.fill"
+        birthday.repeatsYearly = true
+        model.save([concert, birthday])
+        // Erledigtes aus dieser und der letzten Woche für den Hain.
+        model.save([0, 0, 1, 1, 1, 3, 3, 4, 6].map { offset in
+            var r = Reminder(title: "Erledigt \(offset)")
+            r.completedAt = today.adding(-offset - 1).date(at: TimeOfDay(12))
+            r.completedDays = [today.adding(-offset - 1)]
+            return r
+        })
         var s = TherapySession()
         s.day = today.adding(1)
         s.segments = TherapyLayout.examples[0].segments

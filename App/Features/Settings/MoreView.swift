@@ -15,6 +15,11 @@ struct MoreView: View {
                     NavigationLink { WorkCalendarView() } label: { Label("Arbeitstage & Schichten", systemImage: "briefcase") }
                     NavigationLink { PlacesView() } label: { Label("Orte", systemImage: "mappin.and.ellipse") }
                 }
+                Section("Für dich") {
+                    NavigationLink { CountdownListView() } label: { Label("Vorfreude", systemImage: "gift") }
+                    Button { router.sheet = .breathing } label: { Label { Text("Atempause").foregroundStyle(Color.primary) } icon: { Image(systemName: "wind") } }
+                    Button { router.sheet = .grove } label: { Label { Text("Mein Hain").foregroundStyle(Color.primary) } icon: { Image(systemName: "tree") } }
+                }
                 Section("Einstellungen") {
                     NavigationLink { AppearanceView() } label: { Label("Erscheinungsbild", systemImage: "paintpalette") }
                     NavigationLink { GeneralSettingsView() } label: { Label("Allgemein & Bereiche", systemImage: "square.grid.2x2") }

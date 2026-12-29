@@ -25,6 +25,7 @@ extension ShoppingList: StoredCollection { @MainActor static var path: Reference
 extension Vacation: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Vacation]> { \.vacations } }
 extension Place: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Place]> { \.places } }
 extension LocationRule: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [LocationRule]> { \.locationRules } }
+extension Countdown: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Countdown]> { \.countdowns } }
 
 /// Zentraler Zustand der App. Oberflächen lesen hier und ändern Daten ausschließlich über
 /// `save`/`delete`; danach werden alle Systemdienste gemeinsam abgeglichen.
@@ -47,6 +48,7 @@ final class AppModel {
     var vacations: [Vacation] = []
     var places: [Place] = []
     var locationRules: [LocationRule] = []
+    var countdowns: [Countdown] = []
     private(set) var settings = AppSettings()
 
     let router = Router()
@@ -102,6 +104,15 @@ final class AppModel {
         vacations = store.load(Vacation.self).sorted { $0.startDay < $1.startDay }
         places = store.load(Place.self).sorted { $0.name < $1.name }
         locationRules = store.load(LocationRule.self)
+        countdowns = store.load(Countdown.self)
+        if storedSettings == nil {
+            settings.dashboardRevision = 1
+        } else if settings.dashboardRevision < 1 {
+            updateSettings { s in
+                s.dashboard += [.countdown, .grove].filter { !s.dashboard.contains($0) }
+                s.dashboardRevision = 1
+            }
+        }
     }
 
     @discardableResult
@@ -312,6 +323,7 @@ final class Router {
     enum Sheet: Identifiable, Hashable {
         case reminder(Reminder), event(PlannerEvent), alarm(AlarmDefinition), timer, shopping(UUID?), routine(Routine)
         case therapy(TherapySession), assistant, runRoutine(UUID)
+        case countdown(Countdown), breathing, grove
         var id: String {
             switch self {
             case .reminder(let r): "reminder-\(r.id)"
@@ -322,6 +334,9 @@ final class Router {
             case .routine(let r): "routine-\(r.id)"
             case .therapy(let t): "therapy-\(t.id)"
             case .assistant: "assistant"
+            case .countdown(let c): "countdown-\(c.id)"
+            case .breathing: "breathing"
+            case .grove: "grove"
             case .runRoutine(let id): "run-\(id)"
             }
         }

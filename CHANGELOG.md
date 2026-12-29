@@ -14,4 +14,8 @@ Erste Version für TestFlight.
 - Ortsregeln, Urlaub, Arbeitstage und Feiertage aller 16 Bundesländer
 - Hain-Assistent, Siri-Kurzbefehle, Widgets, Live-Aktivitäten
 - Sieben Designs mit Liquid Glass
+- Willkommensseite mit Sonnenaufgang, Begrüßung auf der Heute-Seite mit Landschaft passend zur Uhrzeit
+- Vorfreude: Tage bis zu schönen Anlässen, auf Wunsch jährlich
+- Atempause: geführte Atemübung ohne Aufzeichnung
+- Mein Hain: Wochenrückblick, in dem für Erledigtes Bäume wachsen
 - Verschlüsselte Sicherung mit Vorschau beim Wiederherstellen

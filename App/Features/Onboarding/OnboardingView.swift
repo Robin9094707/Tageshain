@@ -6,23 +6,56 @@ struct OnboardingView: View {
     @Environment(\.theme) private var theme
     @State private var page = 0
 
+    @State private var hasRisen = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack { Spacer(); Button("Überspringen", action: finish).accessibilityIdentifier("skip") }.padding()
-            TabView(selection: $page) {
-                welcome.tag(0)
-                personal.tag(1)
-                style.tag(2)
-            }.tabViewStyle(.page(indexDisplayMode: .never))
-            // Eigene Punkte: Die weißen Systempunkte sind auf hellem Hintergrund kaum zu sehen.
-            HStack(spacing: 8) {
-                ForEach(0..<3, id: \.self) { i in Capsule().fill(i == page ? theme.accent : theme.accent.opacity(0.25)).frame(width: i == page ? 22 : 8, height: 8) }
+            Group {
+                switch page {
+                case 0: welcome
+                case 1: personal
+                default: style
+                }
             }
-            .animation(theme.animation, value: page).padding(.top, 8)
-            .accessibilityElement(children: .ignore).accessibilityLabel("Seite \(page + 1) von 3")
-            Button { if page < 2 { withAnimation(theme.animation) { page += 1 } } else { finish() } } label: { Text(page < 2 ? "Weiter" : "Los geht’s").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent).controlSize(.extraLarge).padding()
-        }.themedBackground()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(.opacity)
+            .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { drag in
+                guard abs(drag.translation.width) > max(80, abs(drag.translation.height) * 2) else { return }
+                withAnimation(theme.animation) { page = min(max(page + (drag.translation.width < 0 ? 1 : -1), 0), 2) }
+            })
+            VStack(spacing: 14) {
+                HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { i in Capsule().fill(page == 0 ? Color.white.opacity(i == 0 ? 1 : 0.45) : i == page ? theme.accent : theme.accent.opacity(0.25)).frame(width: i == page ? 22 : 8, height: 8) }
+                }
+                .accessibilityElement(children: .ignore).accessibilityLabel("Seite \(page + 1) von 3")
+                Button { if page < 2 { withAnimation(theme.animation) { page += 1 } } else { finish() } } label: {
+                    Text(page == 0 ? "Los geht’s" : page == 1 ? "Weiter" : "Fertig").fontWeight(.semibold).foregroundStyle(page == 0 ? theme.accent.mix(with: .black, by: 0.25) : .white).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent).tint(page == 0 ? .white : theme.accent).controlSize(.extraLarge)
+            }.padding()
+        }
+        .animation(theme.animation, value: page)
+        .overlay(alignment: .topTrailing) {
+            Button("Überspringen", action: finish).font(.subheadline.weight(.medium)).foregroundStyle(page == 0 ? DayPhase.dawn.text : .primary).buttonStyle(.glass).padding(.horizontal).accessibilityIdentifier("skip")
+                .environment(\.colorScheme, page == 0 ? .light : scheme)
+        }
+        .background {
+            ZStack {
+                ThemedBackground()
+                if page == 0 {
+                    Landscape(hour: 7, hills: 0.5, rise: hasRisen ? 1 : 0, orbAt: UnitPoint(x: 0.8, y: 0.62), showsTrees: !typeSize.isAccessibilitySize)
+                        .overlay {
+                            // Ruhiger, dunkler Grund für die helle Schrift.
+                            let ground = theme.accent.mix(with: .black, by: 0.45)
+                            LinearGradient(stops: [.init(color: ground.opacity(0), location: 0.5), .init(color: ground.opacity(0.85), location: 0.7), .init(color: ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                        }
+                        .ignoresSafeArea().transition(.opacity)
+                }
+            }
+        }
+        .onAppear { withAnimation(theme.animatesDecoration ? .easeOut(duration: 1.8) : nil) { hasRisen = true } }
     }
 
     private func finish() {
@@ -30,43 +63,71 @@ struct OnboardingView: View {
         model.router.tab = Router.Tab(rawValue: model.settings.startTab) ?? .today
     }
 
+    /// Sonnenaufgang über dem Hain; der Text erscheint, während die Sonne steigt.
     private var welcome: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                TageshainLogo(color: theme.accent).frame(width: 130)
-                Text("Willkommen in Tageshain – dein Alltag, in deinem Rhythmus.").font(.title.bold()).multilineTextAlignment(.center)
-                VStack(alignment: .leading, spacing: 18) {
-                    point("person.crop.circle.badge.xmark", "Ohne Registrierung", "Du brauchst kein Konto.")
-                    point("iphone.gen3", "Auf deinem Gerät", "Deine persönlichen Daten bleiben standardmäßig hier.")
-                    point("switch.2", "Du entscheidest", "Nutze nur die Funktionen, die du möchtest.")
-                    point("paintpalette", "Ganz dein Stil", "Du kannst alles jederzeit anpassen.")
-                }.card()
-            }.padding().padding(.bottom, 40)
+            VStack(alignment: .leading, spacing: 14) {
+                TageshainLogo(color: theme.accent).frame(width: 76).padding(.bottom, 6)
+                Text("Willkommen in\nTageshain").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                Text("Dein Alltag, in deinem Rhythmus.").font(.title3).opacity(0.75)
+            }
+            .foregroundStyle(DayPhase.dawn.text)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 28).padding(.top, 56)
+            .opacity(hasRisen ? 1 : 0).offset(y: hasRisen ? 0 : 18)
+            // Bei sehr großer Schrift scrollen die Punkte mit, statt den Titel zu verdrängen.
+            if typeSize.isAccessibilitySize { points.padding(20).background(theme.accent.mix(with: .black, by: 0.45), in: .rect(cornerRadius: 24)).padding() }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) {
+            if !typeSize.isAccessibilitySize {
+                points.padding(.horizontal, 28).padding(.bottom, 10).opacity(hasRisen ? 1 : 0).offset(y: hasRisen ? 0 : 30)
+            }
         }
     }
 
+    private var points: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            point("lock.fill", "Bleibt auf deinem iPhone", "Kein Konto, keine Werbung, kein Tracking.")
+            point("alarm.fill", "Alles an einem Ort", "Wecker, Aufgaben, Termine und Listen.")
+            point("leaf.fill", "Ohne Druck", "Du nutzt nur, was dir guttut.")
+        }
+        .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func point(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 14) { SymbolBadge(symbol: symbol, color: theme.accent); VStack(alignment: .leading) { Text(title).font(.headline); Text(text).font(.subheadline).foregroundStyle(.secondary) } }
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 40, height: 40).background(.white.opacity(0.2), in: .circle).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) { Text(title).font(.headline); Text(text).font(.subheadline).opacity(0.9) }
+        }.accessibilityElement(children: .combine)
+    }
+
+    private func intro(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) { Text(title).font(.system(.largeTitle, design: .rounded, weight: .bold)); Text(text).foregroundStyle(.secondary) }
+                .padding(.top, 28).listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 4, bottom: 0, trailing: 4))
+        }
     }
 
     private var personal: some View {
         Form {
-            Section("Alles freiwillig") {
+            intro("Erzähl mir von dir", "Alles ist freiwillig und lässt sich später ändern.")
+            Section {
                 TextField("Vorname oder Spitzname", text: model.binding(\.nickname))
                 Picker("Bundesland", selection: model.binding(\.work.state)) { ForEach(FederalState.allCases) { Text(verbatim: $0.name).tag($0) } }
             }
             Section("Deine Arbeitstage") { WeekdayPicker(selection: model.binding(\.work.workWeekdays)) }
             Section { ModuleToggles() } header: { Text("Optionale Bereiche") }
-        }.scrollContentBackground(.hidden).contentMargins(.bottom, 50)
+        }.scrollContentBackground(.hidden).contentMargins(.bottom, 20)
     }
 
     private var style: some View {
         Form {
+            intro("Mach es zu deinem", "Wähle Farben, die dir guttun.")
             Section("Erscheinungsbild") {
                 Picker("Darstellung", selection: model.binding(\.appearance.scheme)) { ForEach(AppearanceSettings.Scheme.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }.pickerStyle(.segmented)
                 ThemePicker()
             }
             Section { StartTabPicker() }
-        }.scrollContentBackground(.hidden).contentMargins(.bottom, 50)
+        }.scrollContentBackground(.hidden).contentMargins(.bottom, 20)
     }
 }

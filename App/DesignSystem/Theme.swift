@@ -93,8 +93,8 @@ struct CardModifier: ViewModifier {
             .padding(theme.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { if !theme.appearance.cardHex.isEmpty { shape.fill(Color(hex: theme.appearance.cardHex).opacity(0.16)) } }
-            .background(shape.fill(Color(.secondarySystemGroupedBackground)))
-            .overlay { if contrast == .increased { shape.strokeBorder(.primary.opacity(0.5)) } }
+            .background(shape.fill(Color(.secondarySystemGroupedBackground)).shadow(color: .black.opacity(0.06), radius: 12, y: 5))
+            .overlay { shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.05), lineWidth: contrast == .increased ? 1 : 0.5) }
     }
 }
 
@@ -103,11 +103,12 @@ struct CardHeader: View {
     let symbol: String
     var color: Color?
     @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Label(title, systemImage: symbol)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(color ?? theme.accent)
+            .foregroundStyle((color ?? theme.accent).mix(with: .white, by: scheme == .dark ? 0.3 : 0))
             .accessibilityAddTraits(.isHeader)
     }
 }

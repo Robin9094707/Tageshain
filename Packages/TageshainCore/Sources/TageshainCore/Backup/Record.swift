@@ -4,7 +4,7 @@ import Foundation
 /// und dürfen niemals umbenannt werden.
 public enum RecordKind: String, Codable, CaseIterable, Sendable {
     case settings, category, reminder, alarm, timer, event, dayTemplate, routine, routineLog
-    case therapySession, therapyTemplate, moodEntry, shoppingList, vacation, place, locationRule, alarmHistory
+    case therapySession, therapyTemplate, moodEntry, shoppingList, vacation, place, locationRule, alarmHistory, countdown
 }
 
 /// Jeder speicherbare Typ besitzt eine stabile ID und einen Prototyp mit Standardwerten.

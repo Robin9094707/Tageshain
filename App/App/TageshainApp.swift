@@ -144,6 +144,9 @@ struct SheetContent: View {
         case .routine(let r): RoutineEditor(routine: r)
         case .therapy(let s): TherapyEditor(session: s)
         case .assistant: AssistantView()
+        case .countdown(let c): CountdownEditor(item: c)
+        case .breathing: BreathingView()
+        case .grove: GroveView()
         case .runRoutine(let id): RoutineRunView(routineID: id)
         }
     }

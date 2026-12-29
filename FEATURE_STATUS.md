@@ -1,10 +1,11 @@
 # Funktionsstand 1.0.0
 
-„Umgesetzt“ bedeutet: im Code vorhanden. Welche Prüfungen bestanden sind, steht unten. Auf einem echten iPhone wurde bisher **nichts** geprüft.
+„Umgesetzt“ bedeutet: im Code vorhanden. Welche Prüfungen bestanden sind, steht unten. Auf einem echten iPhone wurde eine frühere Fassung installiert und gestartet; die Funktionen sind dort **noch nicht** geprüft.
 
 | Bereich | Stand | Hinweise |
 | --- | --- | --- |
-| Heute-Ansicht | Umgesetzt | Karten anordnen und ausblenden |
+| Heute-Ansicht | Umgesetzt | Karten anordnen und ausblenden, Landschaft nach Uhrzeit |
+| Vorfreude, Atempause, Mein Hain | Umgesetzt | Atempause speichert nichts, Hain wertet nur vorhandene Erledigungen aus |
 | Erinnerungen | Umgesetzt | Import aus Apple Erinnerungen als Kopie |
 | Wecker | Umgesetzt | Serien mit Ausnahmen bis 60 Tage voraus |
 | Feiertage, Arbeitstage, Schichten, Urlaub | Umgesetzt | 16 Bundesländer |
@@ -32,4 +33,4 @@
 | Simulator-Build, App-Tests, Oberflächentests | siehe letzter CI-Lauf |
 | Release-Archiv | siehe letzter CI-Lauf |
 | Signierung, TestFlight | noch nicht ausgeführt |
-| Echtes iPhone | noch nicht geprüft |
+| Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |

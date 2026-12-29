@@ -153,7 +153,7 @@ import Testing
     @Test func wakeChallenges() {
         var g = SystemRandomNumberGenerator()
         for d in WakeTask.Difficulty.allCases {
-            for _ in 0..<50 { #expect(WakeChallenge.math(d, using: &g).answer >= 0) }
+            #expect((0..<20_000).allSatisfy { _ in WakeChallenge.math(d, using: &g).answer >= 0 })
         }
         #expect(WakeChallenge.matches(" ich  bin wach!", "Ich bin wach"))
         #expect(!WakeChallenge.matches("ich bin", "Ich bin wach"))

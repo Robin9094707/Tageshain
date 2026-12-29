@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable {
-    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy
+    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -15,6 +15,8 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .shopping: "Einkaufslisten"
         case .vacation: "Urlaub"
         case .therapy: "Nächste Therapie"
+        case .countdown: "Vorfreude"
+        case .grove: "Mein Hain"
         }
     }
     public var symbol: String {
@@ -29,6 +31,8 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .shopping: "cart.fill"
         case .vacation: "beach.umbrella.fill"
         case .therapy: "person.2.fill"
+        case .countdown: "gift.fill"
+        case .grove: "tree.fill"
         }
     }
 }
@@ -86,7 +90,9 @@ public struct AppSettings: Record {
     public var birthday: Day?
     public var startTab = "today"
     public var appearance = AppearanceSettings()
-    public var dashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .routines, .shopping, .vacation]
+    public var dashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .countdown, .routines, .grove, .shopping, .vacation]
+    /// Stand der Karten, der schon angeboten wurde. Neue Karten erscheinen nach einem Update genau einmal von selbst.
+    public var dashboardRevision = 0
     public var work = WorkSettings()
 
     // Optionale Module

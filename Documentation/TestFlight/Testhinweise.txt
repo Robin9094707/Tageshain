@@ -9,6 +9,7 @@ Bitte besonders testen:
 • Tagesplanung: Blöcke verschieben, Vorlagen
 • Erscheinungsbild mit Liquid Glass, hell und dunkel, große Schrift
 • Therapie-Zeitplanung: Kreis, Übernahme für alle Termine, laufende Stunde, Live-Aktivität
+• Neu: Willkommensseite, Vorfreude, Atempause und Mein Hain (Heute und Mehr)
 • Standorterinnerungen: Ankunft und Verlassen
 • Daten: App beenden, iPhone neu starten, App aktualisieren – ist alles noch da?
 • Berechtigungen: ablehnen und später erlauben

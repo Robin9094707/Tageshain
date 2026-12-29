@@ -376,3 +376,42 @@ import Testing
         #expect(r.name == "Morgenroutine")
     }
 }
+
+@Suite struct MomentTests {
+    @Test func countdownFindsNextDay() {
+        var c = Countdown()
+        c.day = Day(2024, 2, 29)
+        #expect(c.next(from: Day(2024, 2, 29)) == Day(2024, 2, 29))
+        #expect(c.next(from: Day(2024, 3, 1)) == nil)
+        c.repeatsYearly = true
+        #expect(c.next(from: Day(2024, 3, 1)) == Day(2025, 2, 28))
+        #expect(c.next(from: Day(2027, 12, 31)) == Day(2028, 2, 29))
+        // Ein künftiges Startdatum wird nicht vorgezogen.
+        c.day = Day(2030, 5, 1)
+        #expect(c.next(from: Day(2026, 1, 1)) == Day(2030, 5, 1))
+    }
+
+    @Test func breathingFollowsPhases() {
+        let box = BreathPattern.all[1]
+        #expect(box.cycle == 16)
+        #expect(box.moment(at: 0).step == .inhale && box.moment(at: 0).remaining == 4 && box.moment(at: 0).fullness == 0)
+        #expect(box.moment(at: 5).step == .hold && box.moment(at: 5).fullness == 1)
+        #expect(box.moment(at: 11.5).step == .exhale && box.moment(at: 11.5).remaining == 1)
+        #expect(box.moment(at: 17).step == .inhale && box.moment(at: 17).index == 4)
+        for p in BreathPattern.all { #expect(p.length(minutes: 2).truncatingRemainder(dividingBy: p.cycle) == 0) }
+    }
+
+    @Test func groveCountsOnlyThisWeek() {
+        let day = Day(2026, 12, 30)
+        var a = Reminder(title: "A")
+        a.completedDays = [Day(2026, 12, 27), Day(2026, 12, 28), Day(2026, 12, 30)]
+        var trashed = a
+        trashed.trashedAt = Date(timeIntervalSince1970: 0)
+        var log = RoutineLog()
+        log.day = Day(2027, 1, 3)
+        log.doneSteps = 2
+        let week = GroveWeek(containing: day, reminders: [a, trashed], logs: [log, RoutineLog()])
+        #expect(week.start == Day(2026, 12, 28))
+        #expect(week.counts == [1, 0, 1, 0, 0, 0, 1] && week.total == 3)
+    }
+}

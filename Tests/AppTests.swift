@@ -113,6 +113,23 @@ import Testing
         #expect(minutes(first) == [5, 45, 10] && minutes(long) == [30, 70, 20])
     }
 
+    /// Nach dem Update erscheinen neue Karten einmal; ausgeblendete kommen nicht zurück.
+    @Test func newCardsAppearOnce() throws {
+        let store = try RecordStore(url: nil)
+        var old = AppSettings()
+        old.dashboard = [.reminders, .progress]
+        try store.save([old])
+        let model = AppModel(store: store)
+        #expect(model.settings.dashboard == [.reminders, .progress, .countdown, .grove])
+        model.updateSettings { $0.dashboard.removeAll { $0 == .grove } }
+        #expect(AppModel(store: store).settings.dashboard == [.reminders, .progress, .countdown])
+        var c = Countdown()
+        c.title = "Urlaub"
+        c.day = model.today.adding(3)
+        model.save(c)
+        #expect(AppModel(store: store).upcomingCountdowns.map(\.item.title) == ["Urlaub"])
+    }
+
     @Test func bundledSoundsExist() {
         for name in ["Morgenlicht", "Waldglocke"] { #expect(Bundle.main.url(forResource: name, withExtension: "caf") != nil) }
     }

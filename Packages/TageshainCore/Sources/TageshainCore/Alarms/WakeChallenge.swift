@@ -23,7 +23,7 @@ public enum WakeChallenge {
             let a = Int.random(in: 3...9, using: &g), b = Int.random(in: 3...9, using: &g), c = Int.random(in: 1...20, using: &g)
             return .init(text: "\(a) × \(b) + \(c)", answer: a * b + c)
         case .hard:
-            let a = Int.random(in: 12...19, using: &g), b = Int.random(in: 4...9, using: &g), c = Int.random(in: 11...49, using: &g)
+            let a = Int.random(in: 12...19, using: &g), b = Int.random(in: 4...9, using: &g), c = Int.random(in: 11...47, using: &g) // höchstens 12 × 4 − 47: Die Zahlentastatur hat kein Minus
             return .init(text: "\(a) × \(b) − \(c)", answer: a * b - c)
         }
     }

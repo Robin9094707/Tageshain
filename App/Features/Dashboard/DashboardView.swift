@@ -43,15 +43,22 @@ struct DashboardView: View {
         }
     }
 
+    /// Landschaft passend zur Uhrzeit mit Begrüßung und Datum.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: greeting).font(.title2.weight(.semibold))
-            HStack(spacing: 6) {
-                Text(verbatim: GermanText.long(model.today))
-                if let holiday = model.workCalendar.holiday(on: model.today) { Text(verbatim: "· \(holiday.name)") }
-            }
-            .font(.subheadline).foregroundStyle(.secondary)
+        let now = TimeOfDay(.now)
+        let hour = Double(now.minutes) / 60
+        let phase = DayPhase(hour: hour)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: greeting).font(.title.bold())
+            Text(verbatim: GermanText.long(model.today)).font(.subheadline.weight(.medium)).opacity(0.85)
+            if let holiday = model.workCalendar.holiday(on: model.today) { Label(holiday.name, systemImage: "star.fill").font(.subheadline.weight(.medium)).opacity(0.85) }
+            Spacer(minLength: 92)
         }
+        .foregroundStyle(phase.text)
+        .padding(20).frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+        .background { Landscape(hour: hour) }
+        .clipShape(.rect(cornerRadius: 28, style: .continuous))
+        .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
         .accessibilityElement(children: .combine)
     }
 
@@ -68,6 +75,8 @@ struct DashboardView: View {
         case .shopping: ShoppingCard()
         case .vacation: VacationCard()
         case .therapy: if model.settings.therapyEnabled { TherapyCard() }
+        case .countdown: CountdownCard()
+        case .grove: GroveCard()
         }
     }
 }
@@ -103,6 +112,7 @@ private struct QuickActionsCard: View {
         let id: String
         let symbol: String
         let sheet: Router.Sheet
+        var adds = true
     }
 
     private var actions: [Action] {
@@ -116,7 +126,9 @@ private struct QuickActionsCard: View {
                     Action(id: "Timer", symbol: "timer", sheet: .timer),
                     Action(id: "Termin", symbol: "calendar.badge.plus", sheet: .event(PlannerEvent(title: "", day: today, start: TimeOfDay(min(TimeOfDay(.now).hour + 1, 23)), duration: 60))),
                     Action(id: "Einkauf", symbol: "cart.badge.plus", sheet: .shopping(nil)),
-                    Action(id: "Routine", symbol: "sparkles", sheet: .routine(routine))]
+                    Action(id: "Routine", symbol: "sparkles", sheet: .routine(routine)),
+                    Action(id: "Atempause", symbol: "wind", sheet: .breathing, adds: false),
+                    Action(id: "Vorfreude", symbol: "gift", sheet: .countdown(model.newCountdown()))]
         if model.settings.therapyEnabled {
             var s = TherapySession()
             s.day = today
@@ -140,7 +152,7 @@ private struct QuickActionsCard: View {
                         }
                         .buttonStyle(.plain)
                         .glassEffect(theme.glass.interactive(), in: .rect(cornerRadius: 20))
-                        .accessibilityLabel("\(action.id) hinzufügen")
+                        .accessibilityLabel(action.adds ? "\(action.id) hinzufügen" : action.id)
                     }
                 }
                 .padding(.vertical, 4)

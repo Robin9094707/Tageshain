@@ -11,6 +11,7 @@ final class TageshainUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8) // Übergänge ausklingen lassen
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
         a.lifetime = .keepAlways
@@ -95,5 +96,52 @@ final class TageshainUITests: XCTestCase {
         app.buttons["Zeit einteilen"].tap()
         XCTAssertTrue(app.switches["Für alle Therapien übernehmen"].firstMatch.waitForExistence(timeout: 10))
         shot("14-neuer-termin-planer")
+    }
+
+    func testMoments() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        app.staticTexts["Vorfreude"].firstMatch.tap()
+        app.buttons["add"].firstMatch.tap()
+        let title = app.textFields["title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        title.typeText("Sommerfest")
+        app.buttons["save"].tap()
+        XCTAssertTrue(app.buttons["Sommerfest, Noch 7 Tage"].waitForExistence(timeout: 10))
+        shot("20-vorfreude")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.staticTexts["Mein Hain"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Diese Woche"].waitForExistence(timeout: 10))
+        app.buttons["Vorherige Woche"].tap()
+        XCTAssertTrue(app.staticTexts["Letzte Woche"].waitForExistence(timeout: 10))
+        shot("21-hain")
+        app.buttons["Schließen"].firstMatch.tap()
+        app.staticTexts["Atempause"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Beginnen"].waitForExistence(timeout: 10))
+        shot("22-atempause")
+        app.buttons["Beginnen"].tap()
+        XCTAssertTrue(app.staticTexts["Ausatmen"].waitForExistence(timeout: 15))
+        shot("23-atempause-laeuft")
+        app.buttons["Beenden"].tap()
+        XCTAssertTrue(app.buttons["Beginnen"].waitForExistence(timeout: 10))
+    }
+
+    func testOnboardingPages() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Los geht’s"].waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("23b-willkommen")
+        app.buttons["Los geht’s"].tap()
+        XCTAssertTrue(app.staticTexts["Erzähl mir von dir"].waitForExistence(timeout: 10))
+        shot("24-einfuehrung-2")
+        app.buttons["Weiter"].tap()
+        XCTAssertTrue(app.staticTexts["Mach es zu deinem"].waitForExistence(timeout: 10))
+        shot("25-einfuehrung-3")
+        app.buttons["Fertig"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
+        app.swipeUp(); app.swipeUp()
+        shot("26-heute-unten")
     }
 }
