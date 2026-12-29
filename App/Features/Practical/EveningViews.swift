@@ -26,7 +26,7 @@ struct EveningCard: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.7)
             }
             .foregroundStyle(.white).padding(theme.padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background { Landscape(hour: 22.5, accent: theme.accent(at: 22.5), hills: 0.3, rise: 0, travels: true, showsTrees: false).overlay(.black.opacity(0.25)) }
+            .background { Landscape(hour: 22.5, accent: theme.accent(at: 22.5), hills: 0.3, rise: 0, showsTrees: false).overlay(.black.opacity(0.25)) }
             .clipShape(.rect(cornerRadius: 24, style: .continuous))
         }.buttonStyle(.soft).accessibilityElement(children: .combine)
     }
