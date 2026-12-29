@@ -5,6 +5,10 @@ public enum WakeChallenge {
     public struct MathProblem: Hashable, Sendable {
         public let text: String
         public let answer: Int
+        public init(text: String, answer: Int) {
+            self.text = text
+            self.answer = answer
+        }
     }
 
     public static func math<R: RandomNumberGenerator>(_ d: WakeTask.Difficulty, using g: inout R) -> MathProblem {

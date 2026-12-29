@@ -31,6 +31,12 @@ public struct AlarmPlan: Sendable {
     public var plannedUntil: [UUID: Day]
     /// Wecker, deren Vorausplanung wegen des Systemlimits gekürzt wurde.
     public var truncated: Set<UUID>
+
+    public init(alarms: [PlannedAlarm] = [], plannedUntil: [UUID: Day] = [:], truncated: Set<UUID> = []) {
+        self.alarms = alarms
+        self.plannedUntil = plannedUntil
+        self.truncated = truncated
+    }
 }
 
 public enum AlarmPlanner {

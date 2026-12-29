@@ -1,0 +1,129 @@
+# Lädt Tageshain zu TestFlight hoch. Startet nur von Hand und veröffentlicht nichts im App Store.
+# Dies ist die einzige Workflow-Datei, die Apple-Secrets verwendet.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      modus:
+        description: "Was soll passieren?"
+        type: choice
+        options: [nur-zugang-pruefen, hochladen]
+        default: nur-zugang-pruefen
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: ${{ inputs.modus }}
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: macos-26
+    environment: testflight
+    timeout-minutes: 100
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Version prüfen
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^MARKETING_VERSION = //p' Config/Shared.xcconfig)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Ungültige Version: $VERSION"; exit 1; }
+          grep -q "## \[$VERSION\]" CHANGELOG.md || { echo "CHANGELOG.md hat keinen Eintrag für $VERSION"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Ab hier liegt der Schlüssel als Datei nur auf diesem Wegwerf-Rechner; der letzte Schritt löscht ihn.
+      - name: Schlüssel bereitlegen
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          for NAME in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            [ -n "${!NAME}" ] || { echo "Das Secret zu $NAME fehlt oder ist leer."; exit 1; }
+          done
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "${ASC_PRIVATE_KEY//\\n/$'\n'}" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          openssl pkey -in "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" -noout 2>/dev/null || { echo "Der private Schlüssel ist nicht lesbar. Bitte den vollständigen Inhalt der .p8-Datei einfügen."; exit 1; }
+
+      - name: Zugang und App prüfen, Build-Nummer bestimmen
+        id: build
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          python3 Scripts/asc.py check
+          BUILD=$(python3 Scripts/asc.py next-build "$VERSION")
+          TEAM=$(python3 Scripts/asc.py team)
+          echo "Nächster Build: $VERSION ($BUILD)"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "team=$TEAM" >> "$GITHUB_OUTPUT"
+
+      - name: Archiv bauen (ohne Secrets)
+        if: inputs.modus == 'hochladen'
+        env:
+          BUILD: ${{ steps.build.outputs.build }}
+        run: |
+          Scripts/install_xcodegen.sh
+          "$RUNNER_TEMP"/xcodegen-*/xcodegen/bin/xcodegen generate
+          Scripts/archive.sh "$RUNNER_TEMP/Tageshain.xcarchive" "$BUILD"
+
+      - name: Signieren und exportieren
+        if: inputs.modus == 'hochladen'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          TEAM: ${{ steps.build.outputs.team }}
+        run: |
+          cp Config/ExportOptions.plist "$RUNNER_TEMP/export.plist"
+          plutil -insert teamID -string "$TEAM" "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Tageshain.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          mkdir "$RUNNER_TEMP/ipa" && unzip -q "$RUNNER_TEMP/export/Tageshain.ipa" -d "$RUNNER_TEMP/ipa"
+          APP="$RUNNER_TEMP/ipa/Payload/Tageshain.app"
+          for BUNDLE in "$APP" "$APP/PlugIns/TageshainWidgets.appex"; do
+            codesign --verify --strict "$BUNDLE"
+            codesign -d --entitlements - --xml "$BUNDLE" 2>/dev/null | plutil -p - | grep -q group.de.rj.tageshain || { echo "Die App-Gruppe fehlt in der Signatur."; exit 1; }
+          done
+
+      - name: Prüfen und hochladen
+        if: inputs.modus == 'hochladen'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/asc"
+          for ACTION in --validate-app --upload-app; do
+            xcrun altool "$ACTION" -f "$RUNNER_TEMP/export/Tageshain.ipa" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/altool.log"
+            [ "${PIPESTATUS[0]}" -eq 0 ] && ! grep -qE "UPLOAD FAILED|VALIDATE FAILED|ERROR:" "$RUNNER_TEMP/altool.log" || exit 1
+          done
+
+      - name: Verarbeitung abwarten und Testgruppe einrichten
+        if: inputs.modus == 'hochladen'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.build.outputs.build }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          python3 Scripts/asc.py wait "$VERSION" "$BUILD"
+          python3 Scripts/asc.py beta "$VERSION" "$BUILD"
+          echo "Tageshain $VERSION ($BUILD) aus Commit $GITHUB_SHA ist in TestFlight." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Schlüssel löschen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
