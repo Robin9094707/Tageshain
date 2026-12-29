@@ -24,5 +24,7 @@ Das Xcode-Projekt entsteht mit XcodeGen aus `project.yml` und liegt nicht im Rep
 - **Mitteilungen.** iOS erlaubt 64. Ortsregeln belegen Plätze, der Rest geht an die nächsten Termine.
 - **Widgets** lesen nur `widget-snapshot.json` in der App-Gruppe. Therapie, Stimmung und Standorte stehen dort nie.
 - **Widget-Werkstatt.** `DesignForeground` und `DesignBackground` in `Shared` zeichnen Entwürfe in App und Widget gleich. Bilder stehen als kleine Fassungen in `widget-photos` und nur, wenn Titel in Widgets erlaubt sind.
+- **Sperrbildschirm und Kontrollzentrum.** `LockFace` in `Shared` zeichnet alle Inhalte für den Sperrbildschirm. Die Absichten der Kontrollzentrum-Elemente liegen in `Shared/ControlIntents.swift`, damit iOS sie in der App ausführt; sie laufen über `IntentBridge` und warten bei geschützter App auf das Entsperren.
+- **Tageszeit-Design.** `DaytimePalette` im Kern mischt die Farben je Stunde, `RootView` gibt die Stunde in Viertelstunden an `Theme` weiter. Widgets behalten die Tagesfarbe.
 - **Mitteilungsziele.** Alle angetippten Mitteilungen und Widget-Links laufen über `AppModel.open(_:id:day:)`. Das Ziel wartet bei geschützter App bis zum Entsperren und ersetzt nie einen offenen Editor.
 - **Assistent.** Bekannte Sätze versteht ein deterministischer Parser. Nur für den Rest wird das On-Device-Modell gefragt. Ergebnis ist immer eine typisierte Aktion, die bestätigt werden muss. Löschen gibt es nicht.

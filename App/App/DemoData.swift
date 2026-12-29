@@ -58,6 +58,12 @@ enum DemoData {
             }
         }
         model.save(photo)
+        var home = Place()
+        home.name = "Zuhause"
+        home.symbol = "house.fill"
+        home.latitude = 52.5
+        home.longitude = 13.4
+        model.save(home)
         concert.photoID = photo.id
         concert.startDay = today.adding(-20)
         concert.time = TimeOfDay(20)

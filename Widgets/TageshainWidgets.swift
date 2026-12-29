@@ -180,5 +180,6 @@ struct TageshainWidgetBundle: WidgetBundle {
         AlarmLiveActivity()
         SessionLiveActivity()
         MoreWidgetsBundle().body
+        LockAndControlsBundle().body
     }
 }

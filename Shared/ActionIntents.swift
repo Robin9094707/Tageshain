@@ -1,6 +1,7 @@
 import AlarmKit
 import AppIntents
 import Foundation
+import TageshainCore
 
 /// Befehle aus Widgets, Live Activities und Systemalarmen.
 enum IntentCommand: Hashable, Sendable {
@@ -11,6 +12,7 @@ enum IntentCommand: Hashable, Sendable {
     case toggleShoppingItem(UUID)
     case confirmCommitment(UUID)
     case sessionPauseResume(UUID), sessionNext(UUID)
+    case open(QuickAction), startTimer(minutes: Int), setAlarm(UUID, isOn: Bool)
 }
 
 /// `LiveActivityIntent`s laufen im App-Prozess. Die App setzt dort beim Start den Empfänger;

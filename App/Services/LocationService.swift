@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Observation
 import TageshainCore
+import UIKit
 
 /// Energiesparende Ortsüberwachung. Kein dauerhaftes GPS, kein Verlauf.
 @MainActor
@@ -30,8 +31,42 @@ final class LocationService: NSObject {
         isPrecise = manager.accuracyAuthorization == .fullAccuracy
     }
 
-    func requestWhenInUse() { manager.requestWhenInUseAuthorization() }
-    func requestAlways() { manager.requestAlwaysAuthorization() }
+    /// Meldet jede Änderung der Erlaubnis, damit die Überwachung sofort angepasst wird.
+    @ObservationIgnored var onStatusChange: (() -> Void)?
+    private static let askedKey = "location.askedAlways"
+    /// iOS zeigt die Frage nach „Immer“ nur ein einziges Mal; danach hilft nur der Weg über die Einstellungen.
+    private(set) var hasAskedAlways = UserDefaults.standard.bool(forKey: LocationService.askedKey)
+    var canAskAlways: Bool { status == .authorizedWhenInUse && !hasAskedAlways }
+
+    /// Fragt der Reihe nach: zuerst „Beim Verwenden“, danach bei Bedarf „Immer“.
+    func request(always: Bool) async {
+        if status == .notDetermined {
+            // Wurde die Erlaubnis zurückgesetzt, fragt iOS auch wieder nach „Immer“.
+            hasAskedAlways = false
+            UserDefaults.standard.removeObject(forKey: Self.askedKey)
+            manager.requestWhenInUseAuthorization()
+            for _ in 0..<240 where status == .notDetermined { try? await Task.sleep(for: .milliseconds(500)) }
+        }
+        guard always, canAskAlways else { return }
+        // Der erste Hinweis muss ganz verschwunden sein, bevor iOS den zweiten zeigt.
+        await waitUntil(isActive: true, seconds: 10)
+        try? await Task.sleep(for: .milliseconds(600))
+        manager.requestAlwaysAuthorization()
+        // Nur merken, wenn iOS wirklich gefragt hat. Sonst bleibt die Taste zum erneuten Versuch stehen.
+        guard await waitUntil(isActive: false, seconds: 5) || status == .authorizedAlways else { return }
+        hasAskedAlways = true
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
+    }
+
+    /// Solange iOS einen Hinweis zeigt, ist die App nicht aktiv.
+    @discardableResult
+    private func waitUntil(isActive: Bool, seconds: Int) async -> Bool {
+        for _ in 0..<seconds * 10 {
+            if (UIApplication.shared.applicationState == .active) == isActive { return true }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return false
+    }
 
     /// Startet und beendet Regionen passend zu den Regeln und liefert die aktive Auswahl.
     func sync(rules: [LocationRule], places: [Place]) -> [LocationRule] {
@@ -65,8 +100,7 @@ final class LocationService: NSObject {
     /// Einmalige Standortabfrage, nur auf ausdrücklichen Wunsch.
     func currentCoordinate() async -> CLLocationCoordinate2D? {
         if status == .notDetermined {
-            requestWhenInUse()
-            for _ in 0..<60 where status == .notDetermined { try? await Task.sleep(for: .milliseconds(500)) }
+            await request(always: false)
         }
         guard canMonitorInForegroundMode, locationCallback == nil else { return nil }
         isLocating = true
@@ -85,7 +119,11 @@ final class LocationService: NSObject {
 }
 
 extension LocationService: @preconcurrency CLLocationManagerDelegate {
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { refreshStatus() }
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let old = status
+        refreshStatus()
+        if old != status { onStatusChange?() }
+    }
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) { finish(locations.last?.coordinate) }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { finish(nil) }
     func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) { report(region, .enter) }

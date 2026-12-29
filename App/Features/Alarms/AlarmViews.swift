@@ -177,8 +177,14 @@ struct AlarmRow: View {
 
 struct AlarmEditor: View {
     @State var alarm: AlarmDefinition
+    @State private var wheel: WheelTime
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+
+    init(alarm: AlarmDefinition) {
+        _alarm = State(initialValue: alarm)
+        _wheel = State(initialValue: WheelTime(alarm.time))
+    }
 
     private var exists: Bool { model.alarms.contains { $0.id == alarm.id } }
     private var isValid: Bool {
@@ -194,9 +200,9 @@ struct AlarmEditor: View {
     var body: some View {
         EditorFrame(title: exists ? "Wecker bearbeiten" : "Neuer Wecker", canSave: isValid, onSave: save) {
             Section {
-                AlarmHero(date: AlarmPlanner.nextFire(resolved, after: .now, calendar: model.workCalendar)?.date, title: exists ? "Klingelt" : "Neuer Wecker", time: alarm.time)
+                LiveAlarmHero(alarm: alarm, wheel: wheel, title: exists ? "Klingelt" : "Neuer Wecker")
                     .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
-                DatePicker("Uhrzeit", selection: $alarm.time.date, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden().frame(maxWidth: .infinity)
+                TimeWheel(wheel: wheel) { alarm.time = $0 }.listRowSeparator(.hidden)
                 TextField("Name", text: $alarm.name).accessibilityIdentifier("title")
             }
             Section("Zeitplan") {
@@ -295,7 +301,9 @@ struct AlarmEditor: View {
         }
     }
 
-    private var resolved: AlarmDefinition {
+    private var resolved: AlarmDefinition { Self.resolved(alarm) }
+
+    static func resolved(_ alarm: AlarmDefinition) -> AlarmDefinition {
         var a = alarm
         a.isEnabled = true
         if a.name.trimmingCharacters(in: .whitespaces).isEmpty { a.name = "Wecker" }
@@ -305,6 +313,8 @@ struct AlarmEditor: View {
     }
 
     private func save() {
+        // Gilt auch, wenn das Rad beim Sichern noch ausläuft.
+        alarm.time = wheel.time
         let saved = resolved
         model.save(saved)
         if let next = AlarmPlanner.nextFire(saved, after: .now, calendar: model.workCalendar) { model.router.toast = .alarm(saved, at: next.date) }
@@ -318,11 +328,27 @@ extension Toast {
     }
 }
 
+/// Kopfbereich im Wecker-Editor. Er allein folgt dem Rad, damit das Formular beim Drehen ruhig bleibt.
+private struct LiveAlarmHero: View {
+    let alarm: AlarmDefinition
+    let wheel: WheelTime
+    let title: LocalizedStringKey
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        var a = alarm
+        a.time = wheel.time
+        return AlarmHero(date: AlarmPlanner.nextFire(AlarmEditor.resolved(a), after: .now, calendar: model.workCalendar)?.date, title: title, time: wheel.time, live: wheel.hours)
+    }
+}
+
 /// Landschaft zur Weckzeit. Beim Drehen der Uhrzeit ziehen Sonne, Mond und Himmel mit.
 struct AlarmHero: View {
     let date: Date?
     let title: LocalizedStringKey
     var time: TimeOfDay?
+    /// Stellung des Rads in Stunden; damit folgt der Himmel direkt dem Finger.
+    var live: Double?
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @State private var arrived = false
@@ -344,11 +370,12 @@ struct AlarmHero: View {
                 Spacer(minLength: 0)
             }
         }
+        .animation(theme.animatesDecoration ? .smooth(duration: live == nil ? 0.6 : 0.25) : nil, value: shown)
         .foregroundStyle(Sky.text(hour)).shadow(color: .black.opacity(Sky.isDark(hour) ? 0.3 : 0), radius: 4)
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).frame(height: 188)
-        .background { Landscape(hour: arrived || !theme.animatesDecoration ? hour : max(hour - 4, 0), accent: theme.accent, hills: 0.24, travels: true) }
+        .background { Landscape(hour: (live ?? hour) - (arrived || !theme.animatesDecoration ? 0 : 4), accent: theme.accent(at: live ?? hour), hills: 0.24, travels: true)
+                .animation(theme.animatesDecoration && live == nil ? .smooth(duration: 0.6) : nil, value: shown) }
         .clipped()
-        .animation(theme.animatesDecoration ? .smooth(duration: 0.6) : nil, value: shown)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .combine)
         .onAppear { withAnimation(theme.animatesDecoration ? .smooth(duration: 1.4) : nil) { arrived = true } }

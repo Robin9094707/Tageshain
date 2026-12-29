@@ -279,6 +279,12 @@ extension AppModel {
                     if s.run?.pausedAt == nil { s.run?.pause(now: .now) } else { s.run?.resume(now: .now) }
                 }
             }
+        case .open(let action):
+            router.pendingAction = action
+            showPendingTarget()
+        case .startTimer(let minutes): startTimer(TimerItem(name: "Timer", duration: Double(min(max(minutes, 1), 600)) * 60))
+        case .setAlarm(let id, let isOn):
+            if let a = alarms.first(where: { $0.id == id }), a.isEnabled != isOn { AlarmRow.toggle(a, on: isOn, model: self) }
         case .sessionNext(let id):
             if routines.contains(where: { $0.id == id }) { finishRoutineStep(id) } else { updateRun(id) { $0.run?.skip(now: .now) } }
         }
@@ -411,6 +417,7 @@ extension AppModel {
             if !showTitles { d.photoID = nil; if d.content == .text { d.text = "Tageshain" } }
             return d
         }
+        s.alarmStates = alarms.map { .init(id: $0.id, name: showTitles ? $0.name : "Wecker", time: $0.time, isOn: $0.isEnabled) }
         let week = grove(containing: today)
         s.groveStart = week.start
         s.groveCounts = week.counts
@@ -441,6 +448,7 @@ extension AppModel {
         if s.write() || lastSnapshotDay != today {
             lastSnapshotDay = today
             WidgetCenter.shared.reloadAllTimelines()
+            ControlCenter.shared.reloadAllControls()
         }
     }
 }

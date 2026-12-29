@@ -272,7 +272,7 @@ struct ReminderEditor: View {
         rule.message = reminder.title
         if existing == nil {
             rule.repeats = false
-            model.location.requestWhenInUse()
+            Task { await model.location.request(always: false) }
         }
         model.save(rule)
     }

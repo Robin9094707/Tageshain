@@ -41,11 +41,11 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
 
 public struct AppearanceSettings: Codable, Hashable, Sendable {
     public enum Scheme: String, Codable, CaseIterable, Sendable {
-        case system, light, dark
-        public var title: String { ["System", "Hell", "Dunkel"][Self.allCases.firstIndex(of: self)!] }
+        case system, light, dark, daytime
+        public var title: String { ["System", "Hell", "Dunkel", "Nach Uhrzeit"][Self.allCases.firstIndex(of: self)!] }
     }
     public enum Theme: String, Codable, CaseIterable, Sendable {
-        case original, morningDew, evening, sunrise, midnight, minimal, custom
+        case original, morningDew, evening, sunrise, midnight, minimal, custom, daytime
         public var title: String {
             switch self {
             case .original: "Tageshain Original"
@@ -55,6 +55,7 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
             case .midnight: "Mitternacht"
             case .minimal: "Minimalistisch"
             case .custom: "Individuell"
+            case .daytime: "Tageszeit"
             }
         }
     }
@@ -85,7 +86,13 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
     }
 
     public var scheme: Scheme = .system
-    public var theme: Theme = .original
+    public var theme: Theme = .daytime
+    /// Design „Tageszeit“: Stärke der Stimmung und ob die Akzentfarbe mitwandert.
+    public var daytimeStrength = 1.0
+    public var daytimeAccent = true
+    /// Nur für die Darstellung „Nach Uhrzeit“.
+    public var darkFrom = TimeOfDay(20)
+    public var darkUntil = TimeOfDay(7)
     public var glass: Glass = .regular
     public var density: Density = .spacious
     public var accentHex = "#3E7D5A"
@@ -106,13 +113,53 @@ public struct AppSettings: Record {
     public static let kind = RecordKind.settings
     public static let fixedID = UUID(uuidString: "7A6E0000-0000-4000-8000-000000000001")!
 
+    public enum HeaderStyle: String, Codable, CaseIterable, Sendable {
+        case landscape, photo, plain, none
+        public var title: String { ["Landschaft", "Eigenes Bild", "Schlicht", "Ohne"][Self.allCases.firstIndex(of: self)!] }
+    }
+
+    public static let standardDashboard: [DashboardCard] = [.progress, .quickActions, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .vacation]
+    public static let standardCompact: [DashboardCard] = [.nextAlarm, .countdown, .grove, .shopping]
+    /// Auslieferungszustand vor den halben Karten.
+    static let formerDashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .commitments, .countdown, .routines, .grove, .shopping, .vacation]
+
+    /// Bringt neue Standards genau einmal zu bestehenden Einstellungen. Eigene Anordnungen und Designs bleiben unangetastet.
+    public mutating func adoptNewStandards(isNew: Bool) {
+        if isNew {
+            compactCards = Self.standardCompact
+        } else {
+            if dashboardRevision < 2 {
+                let new: [DashboardCard] = dashboardRevision < 1 ? [.countdown, .grove, .commitments] : [.commitments]
+                dashboard += new.filter { !dashboard.contains($0) }
+            }
+            if dashboardRevision < 3, dashboard == Self.formerDashboard {
+                dashboard = Self.standardDashboard
+                compactCards = Self.standardCompact
+            }
+            if appearanceRevision < 1, appearance.theme == .original { appearance.theme = .daytime }
+        }
+        dashboardRevision = 3
+        appearanceRevision = 1
+    }
+
     public var id = AppSettings.fixedID
     public var hasOnboarded = false
     public var nickname = ""
     public var birthday: Day?
     public var startTab = "today"
     public var appearance = AppearanceSettings()
-    public var dashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .commitments, .countdown, .routines, .grove, .shopping, .vacation]
+    public var dashboard = AppSettings.standardDashboard
+    /// Karten in halber Breite; zwei nebeneinander teilen sich eine Zeile.
+    public var compactCards: [DashboardCard] = []
+    /// Eigene Farbe je Karte (`DashboardCard.rawValue`).
+    public var cardColors: [String: String] = [:]
+    public var quickActions = QuickAction.standard
+    public var header: HeaderStyle = .landscape
+    public var headerPhotoID: UUID?
+    public var headerPhotoFocus = 0.5
+    public var headerShowsNext = true
+    /// Einmalige Umstellung auf das Design „Tageszeit“, nur wenn vorher nichts eigenes gewählt war.
+    public var appearanceRevision = 0
     /// Stand der Karten, der schon angeboten wurde. Neue Karten erscheinen nach einem Update genau einmal von selbst.
     public var dashboardRevision = 0
     public var work = WorkSettings()

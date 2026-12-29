@@ -29,6 +29,13 @@ struct SharedSnapshot: Codable, Hashable {
         /// Bestätigung nur in der App möglich.
         var needsApp: Bool
     }
+    /// Wecker zum Schalten im Kontrollzentrum.
+    struct AlarmState: Codable, Hashable, Identifiable {
+        var id: UUID
+        var name: String
+        var time: TimeOfDay
+        var isOn: Bool
+    }
     /// Plan eines Tages für Widgets, ohne Therapie.
     struct DayPlan: Codable, Hashable {
         struct Entry: Codable, Hashable, Identifiable {
@@ -66,6 +73,7 @@ struct SharedSnapshot: Codable, Hashable {
     var designs: [WidgetDesign] = []
     var groveStart: Day?
     var groveCounts: [Int] = []
+    var alarmStates: [AlarmState] = []
 
     func plan(on day: Day) -> DayPlan? { plans.first { $0.day == day } }
     func commitments(on day: Day) -> [CommitmentState] { plan(on: day)?.commitments ?? [] }

@@ -14,6 +14,11 @@ Bitte besonders testen:
 • Neu: Dranbleiben – fragt Tageshain nach und ist nach der Antwort Ruhe?
 • Neu: Zeitleiste in der Planung, Countdowns mit eigenem Bild
 • Neu: Widget-Werkstatt und Widgets auf dem Home-Bildschirm, auch getönt und durchsichtig
+• Neu: „Mein Widget“ gedrückt halten, „Widget bearbeiten“ und einen Entwurf wählen
+• Neu: Widgets auf dem Sperrbildschirm und Elemente im Kontrollzentrum
+• Neu: Startseite anpassen – Karte gedrückt halten, Breite, Farbe und Kopfbild ändern
+• Neu: Design „Tageszeit“ morgens, mittags, abends und nachts, jeweils hell und dunkel
+• Neu: Ortsregel mit Zeitfenster anlegen – fragt iOS nach „Immer“?
 • Neu: Haptik in verschiedenen Stärken (Mehr, Erscheinungsbild)
 • Standorterinnerungen: Ankunft und Verlassen
 • Daten: App beenden, iPhone neu starten, App aktualisieren – ist alles noch da?

@@ -136,6 +136,53 @@ import Testing
         #expect(AppModel(store: store).upcomingCountdowns.map(\.item.title) == ["Urlaub"])
     }
 
+    /// Kontrollzentrum: Aktionen warten auf das Entsperren, der Weckerschalter wirkt ohne geöffnete App.
+    @Test func controlsReachTheApp() async throws {
+        let model = try openModel()
+        let alarm = AlarmDefinition(name: "Früh", time: TimeOfDay(6), schedule: .workweek)
+        model.save(alarm)
+        await model.handle(.setAlarm(alarm.id, isOn: false))
+        #expect(model.alarms.first?.isEnabled == false)
+        #expect(model.makeSnapshot(showTitles: true).alarmStates.map(\.isOn) == [false])
+        #expect(model.makeSnapshot(showTitles: false).alarmStates.map(\.name) == ["Wecker"])
+        await model.handle(.startTimer(minutes: 5))
+        #expect(model.timers.first?.phase == .running && model.timers.first?.duration == 300)
+        model.updateSettings { $0.locksApp = true }
+        model.lock.isUnlocked = false
+        await model.handle(.open(.breathing))
+        #expect(model.router.sheet == nil)
+        model.lock.isUnlocked = true
+        model.showPendingTarget()
+        #expect(model.router.sheet?.id == Router.Sheet.breathing.id && model.router.pendingAction == nil)
+    }
+
+    /// Ein ersetztes Kopfbild verschwindet, ein noch genutztes bleibt.
+    @Test func headerPhotoIsCleanedUp() throws {
+        let model = try openModel()
+        let first = StoredPhoto(), second = StoredPhoto()
+        model.setHeaderPhoto(first)
+        model.setHeaderPhoto(second)
+        #expect(model.photos.map(\.id) == [second.id] && model.settings.headerPhotoID == second.id)
+        var c = Countdown()
+        c.photoID = second.id
+        model.save(c, photo: nil)
+        model.remove(c)
+        #expect(model.photos.count == 1)
+        model.setHeaderPhoto(nil)
+        #expect(model.photos.isEmpty)
+    }
+
+    /// Die Tageszeit-Farben gelten in der App; Widgets behalten eine ruhige Farbe.
+    @Test func daytimeThemeFollowsTheHour() {
+        var a = AppearanceSettings()
+        a.scheme = .daytime
+        #expect(Theme(appearance: a, hour: 23).colorScheme == .dark && Theme(appearance: a, hour: 12).colorScheme == .light)
+        #expect(Theme.palette(for: a, hour: 23) != Theme.palette(for: a, hour: 12))
+        #expect(Theme.palette(for: a).accentHex == "#3E7D5A")
+        a.scheme = .system
+        #expect(Theme(appearance: a, hour: 23).colorScheme == nil)
+    }
+
     private func openModel() throws -> AppModel {
         let model = AppModel(store: try RecordStore(url: nil))
         model.updateSettings { $0.hasOnboarded = true }

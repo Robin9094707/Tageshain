@@ -18,6 +18,7 @@ struct ScaledPreview: View {
 struct StudioView: View {
     @Environment(AppModel.self) private var model
     @State private var snapshot = SharedSnapshot()
+    @Environment(\.theme) private var theme
 
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: 16)]
 
@@ -41,9 +42,24 @@ struct StudioView: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     CardHeader(title: "So kommt es auf den Home-Bildschirm", symbol: "iphone")
-                    ForEach(Array(["Halte eine freie Stelle auf dem Home-Bildschirm gedrückt.", "Tippe auf „Bearbeiten“ und dann auf „Widget hinzufügen“.", "Wähle Tageshain und das Widget „Mein Widget“.", "Halte das Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle deinen Entwurf."].enumerated()), id: \.offset) { i, text in
+                    ForEach(Array(["Halte eine freie Stelle auf dem Home-Bildschirm gedrückt.", "Tippe auf „Bearbeiten“ und dann auf „Widget hinzufügen“.", "Wähle Tageshain und das Widget „Mein Widget“.", "Halte das Widget gedrückt, tippe auf „Widget bearbeiten“ und dann auf „Entwurf“. Dort stehen alle deine Entwürfe und die Vorlagen."].enumerated()), id: \.offset) { i, text in
                         Label { Text(verbatim: text).font(.subheadline) } icon: { Image(systemName: "\(i + 1).circle.fill").foregroundStyle(.tint) }
                     }
+                }.card()
+                VStack(alignment: .leading, spacing: 14) {
+                    CardHeader(title: "Sperrbildschirm", symbol: "lock.iphone")
+                    LockShowcase(snapshot: snapshot)
+                    Text("Halte den Sperrbildschirm gedrückt, tippe auf „Anpassen“ und dann auf das Feld unter der Uhr. Wähle Tageshain und tippe das Widget noch einmal an, um den Inhalt festzulegen. Auch deine eigenen Entwürfe passen dorthin.").font(.subheadline).foregroundStyle(.secondary)
+                }.card()
+                VStack(alignment: .leading, spacing: 14) {
+                    CardHeader(title: "Kontrollzentrum", symbol: "switch.2")
+                    ForEach([("bolt.fill", "Schnellaktion", "Du bestimmst, was sich öffnet"), ("timer", "Timer starten", "Mit deiner Lieblingsdauer"), ("alarm.fill", "Wecker ein/aus", "Ohne die App zu öffnen"), ("wind", "Atempause", "Ein Moment für dich")], id: \.0) { symbol, title, text in
+                        HStack(spacing: 12) {
+                            SymbolBadge(symbol: symbol, color: theme.accent)
+                            VStack(alignment: .leading) { Text(verbatim: title).font(.body.weight(.medium)); Text(verbatim: text).font(.footnote).foregroundStyle(.secondary) }
+                        }.accessibilityElement(children: .combine)
+                    }
+                    Text("Öffne das Kontrollzentrum, tippe oben links auf das Plus, dann auf „Steuerelement hinzufügen“ und suche Tageshain. Die Elemente gehen auch auf dem Sperrbildschirm und der Aktionstaste.").font(.subheadline).foregroundStyle(.secondary)
                 }.card()
             }.padding().padding(.bottom, 80)
         }
@@ -72,10 +88,36 @@ struct StudioView: View {
     }
 }
 
+/// Sperrbildschirm-Widgets in echter Größe vor einem Abendhimmel.
+struct LockBackdrop<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        content
+            .foregroundStyle(.white).environment(\.colorScheme, .dark)
+            .padding(18).frame(maxWidth: .infinity)
+            .background { Landscape(hour: 18.6, accent: Color(hex: "#3E7D5A"), hills: 0.25, orbAt: UnitPoint(x: 0.9, y: 0.95)).overlay(.black.opacity(0.25)) }
+            .clipShape(.rect(cornerRadius: 20, style: .continuous))
+            .dynamicTypeSize(.large)
+    }
+}
+
+private struct LockShowcase: View {
+    let snapshot: SharedSnapshot
+    var body: some View {
+        LockBackdrop {
+            VStack(spacing: 16) {
+                HStack(spacing: 14) { ForEach([LockContent.dayClock, .day, .commitments, .date], id: \.self) { LockFace(content: $0, snapshot: snapshot, date: .now, shape: .circular).frame(width: 62, height: 62) } }
+                LockFace(content: .dayClock, snapshot: snapshot, date: .now, shape: .rectangular).frame(width: 172, height: 66)
+            }
+        }.accessibilityElement(children: .ignore).accessibilityLabel("Beispiele für den Sperrbildschirm")
+    }
+}
+
 struct DesignEditor: View {
     @State var design: WidgetDesign
     @State private var draft: StoredPhoto?
     @State private var size: WidgetSize = .small
+    @State private var showsLock = false
     @State private var snapshot = SharedSnapshot()
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
@@ -90,9 +132,23 @@ struct DesignEditor: View {
         }) {
             Section {
                 VStack(spacing: 14) {
+                    if showsLock {
+                        LockBackdrop {
+                            HStack(spacing: 18) {
+                                ForEach([LockShape.circular, .rectangular], id: \.self) { shape in
+                                    LockFace(content: LockContent(design.content), snapshot: snapshot, date: .now, shape: shape, countdownID: design.countdownID, text: design.text)
+                                        .frame(width: shape == .circular ? 72 : 172, height: 72)
+                                }
+                            }.frame(maxHeight: .infinity)
+                        }.frame(height: 180)
+                    } else {
                     ScaledPreview(design: design, snapshot: snapshot, photo: model.photo(design.photoID), size: size, scale: size == .small ? 1 : size == .medium ? 0.88 : 0.66)
                         .shadow(color: .black.opacity(0.18), radius: 14, y: 8).frame(maxWidth: .infinity).frame(height: size == .large ? 262 : 180)
-                    Picker("Größe", selection: $size) { ForEach(WidgetSize.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }.pickerStyle(.segmented)
+                    }
+                    Picker("Größe", selection: Binding<WidgetSize?>(get: { showsLock ? nil : size }, set: { showsLock = $0 == nil; if let new = $0 { size = new } })) {
+                        ForEach(WidgetSize.allCases, id: \.self) { Text(verbatim: $0.title).tag(WidgetSize?.some($0)) }
+                        Text("Sperre").tag(WidgetSize?.none)
+                    }.pickerStyle(.segmented)
                 }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             .animation(theme.animation, value: size).animation(theme.animation, value: design)

@@ -77,11 +77,15 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// In Viertelstunden, damit die App nicht jede Minute neu gezeichnet wird.
+    @State private var hour = RootView.quarter(.now)
+
+    private static func quarter(_ date: Date) -> Double { (Sky.hour(of: date) * 4).rounded(.down) / 4 }
 
     var body: some View {
         @Bindable var model = model
         @Bindable var router = model.router
-        let theme = Theme(appearance: model.settings.appearance, reduceMotion: reduceMotion, showsNature: model.settings.easterEggs && model.settings.natureMode)
+        let theme = Theme(appearance: model.settings.appearance, reduceMotion: reduceMotion, hour: router.previewHour ?? hour, showsNature: model.settings.easterEggs && model.settings.natureMode)
         ZStack {
             if model.settings.hasOnboarded { tabs(router) } else { OnboardingView() }
             FallingLeaves(trigger: model.celebration).ignoresSafeArea()
@@ -93,6 +97,12 @@ struct RootView: View {
         .preferredColorScheme(theme.colorScheme)
         .sheet(item: $router.sheet) { SheetContent(sheet: $0).modifier(PreviewHost(isActive: true, isNested: true)).environment(\.theme, theme).tint(theme.accent).preferredColorScheme(theme.colorScheme) }
         .modifier(PreviewHost(isActive: router.sheet == nil))
+        .task(id: phase) {
+            while phase == .active, !Task.isCancelled {
+                hour = Self.quarter(.now)
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .onChange(of: model.lock.isUnlocked) { _, open in if open { model.showPendingTarget() } }
         .onChange(of: model.settings.hasOnboarded) { model.showPendingTarget() }
         .onChange(of: router.tab) { Haptics.play(.selection) }

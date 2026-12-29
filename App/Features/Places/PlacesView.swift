@@ -10,16 +10,7 @@ struct PlacesView: View {
     var body: some View {
         let service = model.location
         List {
-            Section("Standortzugriff") {
-                LabeledContent("Status", value: PermissionText.location(service.status))
-                if service.status == .notDetermined { Button("Standort beim Verwenden erlauben") { service.requestWhenInUse() } }
-                if service.status == .denied || service.status == .restricted { OpenSettingsButton() }
-                if !service.isPrecise { Label("Für Ortserinnerungen wird der genaue Standort benötigt.", systemImage: "scope").foregroundStyle(.orange) }
-                if service.status == .authorizedWhenInUse, model.locationRules.contains(where: { $0.isEnabled && $0.needsBackgroundEvaluation }) {
-                    Text("Für Zeitfenster, Wochentage und Mindestabstände muss Tageshain den Ortswechsel im Hintergrund prüfen.").font(.footnote)
-                    Button("„Immer“ erlauben") { service.requestAlways() }
-                }
-            }
+            Section("Standortzugriff") { LocationAccessRows(needsAlways: model.locationRules.contains { $0.isEnabled && $0.needsBackgroundEvaluation }) }
             Section("Orte") {
                 if model.places.isEmpty { Text("Noch kein Ort gespeichert").foregroundStyle(.secondary) }
                 ForEach(model.places) { p in
@@ -103,14 +94,19 @@ struct LocationRuleEditor: View {
                 Stepper(rule.minimumIntervalMinutes == 0 ? "Kein Mindestabstand" : "Frühestens nach \(rule.minimumIntervalMinutes) Min. erneut", value: $rule.minimumIntervalMinutes, in: 0...720, step: 15)
                 Picker("Priorität", selection: $rule.priority) { ForEach(Priority.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
             } header: { Text("Filter") } footer: { Text(rule.needsBackgroundEvaluation ? "Diese Filter benötigen den Standortzugriff „Immer“." : "Ohne Filter genügt der Standortzugriff „Beim Verwenden“.") }
+            Section("Standortzugriff") { LocationAccessRows(needsAlways: rule.needsBackgroundEvaluation) }
         }
     }
 
     private func save() {
         rule.lastTriggered = nil
         model.save(rule)
-        Task { await model.notifications.requestAuthorization() }
-        if model.location.status == .notDetermined { model.location.requestWhenInUse() } else if rule.needsBackgroundEvaluation, model.location.status == .authorizedWhenInUse { model.location.requestAlways() }
-        model.scheduleSync()
+        let needsAlways = rule.needsBackgroundEvaluation
+        // Nacheinander fragen, damit sich die Hinweise von iOS nicht überlagern.
+        Task {
+            await model.notifications.requestAuthorization()
+            await model.location.request(always: needsAlways)
+            model.scheduleSync()
+        }
     }
 }

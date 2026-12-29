@@ -77,6 +77,7 @@ final class AppModel {
         self.store = store
         reload()
         location.onEvent = { [weak self] placeID, event in self?.handleLocation(placeID: placeID, event: event) }
+        location.onStatusChange = { [weak self] in self?.scheduleSync() }
         notifications.onAction = { [weak self] action in await self?.handle(action) }
         notifications.configure()
         lock.isUnlocked = !settings.locksApp
@@ -116,14 +117,9 @@ final class AppModel {
         designs = store.load(WidgetDesign.self).sorted { $0.name < $1.name }
         Haptics.appearance = settings.appearance
         if storedSettings == nil {
-            settings.dashboardRevision = 2
-        } else if settings.dashboardRevision < 2 {
-            updateSettings { s in
-                var new: [DashboardCard] = [.commitments]
-                if s.dashboardRevision < 1 { new = [.countdown, .grove] + new }
-                s.dashboard += new.filter { !s.dashboard.contains($0) }
-                s.dashboardRevision = 2
-            }
+            settings.adoptNewStandards(isNew: true)
+        } else if settings.dashboardRevision < 3 || settings.appearanceRevision < 1 {
+            updateSettings { $0.adoptNewStandards(isNew: false) }
         }
     }
 
@@ -370,6 +366,10 @@ final class Router {
     var contentAfterPreview: ContentTarget?
     /// Wartet, bis die App entsperrt ist.
     var pendingTarget: ContentTarget?
+    /// Aktion aus dem Kontrollzentrum; wartet wie `pendingTarget` auf das Entsperren.
+    var pendingAction: QuickAction?
+    /// Zeigt das Tageszeit-Design kurz zu einer anderen Stunde.
+    var previewHour: Double?
     var toast: Toast?
     var wakeAlarmID: UUID?
     var morePath = NavigationPath()

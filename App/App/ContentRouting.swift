@@ -18,7 +18,13 @@ extension AppModel {
     }
 
     func showPendingTarget() {
-        guard let target = router.pendingTarget, settings.hasOnboarded, lock.isUnlocked || !settings.locksApp else { return }
+        guard settings.hasOnboarded, lock.isUnlocked || !settings.locksApp else { return }
+        if let action = router.pendingAction {
+            router.pendingAction = nil
+            // Ein offener Editor bleibt unangetastet.
+            if router.sheet == nil { perform(action) }
+        }
+        guard let target = router.pendingTarget else { return }
         router.pendingTarget = nil
         guard exists(target) else {
             alertMessage = "Dieser Eintrag ist nicht mehr vorhanden."
@@ -26,6 +32,45 @@ extension AppModel {
         }
         // Eine Bestätigung ist selbst schon der Inhalt.
         if settings.notificationOpensPreview || target.kind == .commitment { router.preview = target } else { openContent(target) }
+    }
+
+    func isAvailable(_ action: QuickAction) -> Bool {
+        switch action {
+        case .therapy: settings.therapyEnabled
+        case .assistant: settings.assistantEnabled
+        default: true
+        }
+    }
+
+    /// Schnellaktion von der Startseite oder aus dem Kontrollzentrum.
+    func perform(_ action: QuickAction) {
+        switch action {
+        case .reminder: router.sheet = .reminder(Reminder(title: "", dueDay: today))
+        case .alarm:
+            var alarm = AlarmDefinition(name: "Wecker", time: TimeOfDay(7))
+            alarm.isTemporary = true
+            router.sheet = .alarm(alarm)
+        case .timer: router.sheet = .timer
+        case .event: router.sheet = .event(PlannerEvent(title: "", day: today, start: TimeOfDay(min(TimeOfDay(.now).hour + 1, 23)), duration: 60))
+        case .shopping: router.sheet = .shopping(nil)
+        case .routine:
+            var routine = Routine()
+            routine.startDay = today
+            router.sheet = .routine(routine)
+        case .breathing: router.sheet = .breathing
+        case .commitment: router.sheet = .commitment(newCommitment())
+        case .countdown: router.sheet = .countdown(newCountdown())
+        case .therapy:
+            guard settings.therapyEnabled else { return }
+            var session = TherapySession()
+            session.day = today
+            router.sheet = .therapy(session)
+        case .planner:
+            router.plannerDay = today
+            router.tab = .planner
+        case .grove: router.sheet = .grove
+        case .assistant: if settings.assistantEnabled { router.sheet = .assistant }
+        }
     }
 
     func exists(_ t: ContentTarget) -> Bool {
@@ -153,7 +198,7 @@ extension AppModel {
 
     /// Entfernt ein ersetztes Bild, sobald nichts mehr darauf verweist.
     private func dropPhoto(_ id: UUID?) {
-        guard let id, !countdowns.contains(where: { $0.photoID == id }), !designs.contains(where: { $0.photoID == id }) else { return }
+        guard let id, !countdowns.contains(where: { $0.photoID == id }), !designs.contains(where: { $0.photoID == id }), settings.headerPhotoID != id else { return }
         delete(photos.filter { $0.id == id })
     }
 
@@ -163,6 +208,13 @@ extension AppModel {
         save(countdown)
         if old?.photoID != countdown.photoID { dropPhoto(old?.photoID) }
         if old == nil { router.toast = Toast(symbol: countdown.symbol, title: countdown.title, text: countdown.display(now: .now).map { $0.value == "0" ? $0.label : "Noch \($0.value) \($0.label)" } ?? "Gesichert", colorHex: countdown.colorHex) }
+    }
+
+    func setHeaderPhoto(_ photo: StoredPhoto?) {
+        let old = settings.headerPhotoID
+        if let photo { save(photo) }
+        updateSettings { $0.headerPhotoID = photo?.id }
+        if old != photo?.id { dropPhoto(old) }
     }
 
     func remove(_ countdown: Countdown) {

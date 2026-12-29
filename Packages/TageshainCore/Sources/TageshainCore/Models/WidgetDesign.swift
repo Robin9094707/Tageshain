@@ -105,12 +105,17 @@ public struct WidgetDesign: Record {
     }
 
     /// Ausgangspunkte für eigene Entwürfe.
-    public static let templates: [WidgetDesign] = [
+    public static let templates: [WidgetDesign] = ([
         .init(name: "Tageslandschaft", content: .date, background: .landscape, color: "#3E7D5A", second: "#2F8F9D", position: .top),
         .init(name: "Vorfreude", content: .countdown, background: .gradient, color: "#C4506A", second: "#E8A33D"),
         .init(name: "Abendhimmel", content: .nextEvent, background: .gradient, color: "#3F3D72", second: "#C4506A"),
         .init(name: "Mein Satz", content: .text, background: .gradient, color: "#2F8F9D", second: "#6C63C7", lettering: .serif, position: .center, text: "Schritt für Schritt."),
         .init(name: "Dranbleiben", content: .commitments, background: .gradient, color: "#23483A", second: "#3E7D5A"),
         .init(name: "Lieblingsbild", content: .photo, background: .photo, color: "#5A6B7B", second: "#23483A")
-    ]
+    ] as [WidgetDesign]).enumerated().map { index, design in
+        // Feste Kennungen, damit Vorlagen auch direkt in „Widget bearbeiten“ wählbar sind.
+        var design = design
+        design.id = UUID(uuidString: "7A6E0000-0000-4000-8000-0000000001\(index + 10)")!
+        return design
+    }
 }

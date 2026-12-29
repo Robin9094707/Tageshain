@@ -32,7 +32,8 @@ enum Sky {
 
 /// Hügellandschaft mit Sonne oder Mond. Reine Zeichnung ohne Bilddateien.
 struct Landscape: View, Animatable {
-    var hour: Double
+    /// Stunde, auch über 24 hinaus. So läuft der Himmel beim Drehen über Mitternacht einfach weiter.
+    private var position: Double
     let accent: Color
     /// Anteil der Höhe, den die Hügel einnehmen.
     var hills = 0.42
@@ -44,9 +45,24 @@ struct Landscape: View, Animatable {
     var travels = false
     var showsTrees = true
 
+    init(hour: Double, accent: Color, hills: Double = 0.42, rise: Double = 1, orbAt: UnitPoint? = nil, travels: Bool = false, showsTrees: Bool = true) {
+        position = hour
+        self.accent = accent
+        self.hills = hills
+        self.rise = rise
+        self.orbAt = orbAt
+        self.travels = travels
+        self.showsTrees = showsTrees
+    }
+
     var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(hour, rise) }
-        set { hour = newValue.first; rise = newValue.second }
+        get { AnimatablePair(position, rise) }
+        set { position = newValue.first; rise = newValue.second }
+    }
+
+    private var hour: Double {
+        let r = position.truncatingRemainder(dividingBy: 24)
+        return r < 0 ? r + 24 : r
     }
 
     var body: some View {
@@ -74,7 +90,7 @@ struct Landscape: View, Animatable {
             let isNight = Sky.stars(hour) > 0.5
             let progress = isNight ? ((hour < 12 ? hour + 24 : hour) - 20.4) / 9 : (hour - 5.4) / 15
             let p = min(max(progress, 0), 1)
-            return CGPoint(x: size.width * (0.6 + 0.26 * p), y: horizon * (1.12 - 0.82 * sin(p * .pi)))
+            return CGPoint(x: size.width * (0.64 + 0.28 * p), y: horizon * (1.12 - 0.82 * sin(p * .pi)))
         }
         let x = Sky.stars(hour) > 0.5 ? 0.86 : 0.79 + min(max((hour - 5) / 15.5, 0), 1) * 0.1
         return CGPoint(x: (orbAt.map { Double($0.x) } ?? x) * size.width, y: horizon * ((orbAt.map { Double($0.y) } ?? 0.62) + (1 - rise) * 0.7) + 6)

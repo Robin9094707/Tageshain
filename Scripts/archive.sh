@@ -17,4 +17,7 @@ for BUNDLE in "$APP" "$APP/PlugIns/TageshainWidgets.appex"; do
   [ "$(plutil -extract CFBundleVersion raw "$BUNDLE/Info.plist")" = "$BUILD" ]
 done
 for F in Assets.car PrivacyInfo.xcprivacy Morgenlicht.caf Waldglocke.caf PlugIns/TageshainWidgets.appex/PrivacyInfo.xcprivacy; do test -f "$APP/$F" || { echo "Fehlt: $F"; exit 1; }; done
+# Ohne diese Daten bietet iOS „Widget bearbeiten“ und die Kontrollzentrum-Elemente nicht an.
+for F in Metadata.appintents PlugIns/TageshainWidgets.appex/Metadata.appintents; do test -f "$APP/$F/extract.actionsdata" || { echo "Fehlt: $F"; exit 1; }; done
+grep -q ChooseDesignIntent "$APP/PlugIns/TageshainWidgets.appex/Metadata.appintents/extract.actionsdata"
 echo "Archiv in Ordnung (Build $BUILD)"

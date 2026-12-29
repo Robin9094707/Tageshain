@@ -505,3 +505,72 @@ import Testing
         #expect(TimelineBuilder.items(on: monday.adding(1), input, calendar: WorkCalendar()).map(\.title) == ["Wecker", "Anruf"])
     }
 }
+
+@Suite struct DaytimeTests {
+    private func luminance(_ hex: String) -> Double {
+        let c = DaytimePalette.channels(hex).map { v -> Double in let x = v / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    }
+
+    /// Zu jeder Viertelstunde bleiben weiße Schrift auf dem Akzent sowie Text auf hellem und dunklem Grund gut lesbar.
+    @Test func everyHourIsReadable() {
+        for step in 0..<96 {
+            let c = DaytimePalette.colors(hour: Double(step) / 4)
+            #expect(1.05 / (luminance(c.accent) + 0.05) >= 4, "Akzent um \(Double(step) / 4) Uhr: \(c.accent)")
+            #expect(c.light.allSatisfy { luminance($0) > 0.7 } && c.dark.allSatisfy { luminance($0) < 0.03 })
+        }
+    }
+
+    @Test func blendsWithoutJumps() {
+        #expect(DaytimePalette.colors(hour: 24) == DaytimePalette.colors(hour: 0))
+        #expect(DaytimePalette.colors(hour: 25) == DaytimePalette.colors(hour: 1) && DaytimePalette.colors(hour: -1) == DaytimePalette.colors(hour: 23))
+        #expect(DaytimePalette.colors(hour: 13).accent == "#3E7D5A")
+        #expect(DaytimePalette.colors(hour: 23, movesAccent: false).accent == "#3E7D5A")
+        #expect(DaytimePalette.colors(hour: 23, strength: 0) == DaytimePalette.day)
+        #expect(DaytimePalette.mix("#000000", "#FFFFFF", 0.5) == "#808080")
+    }
+
+    @Test func darkHoursCrossMidnight() {
+        let from = TimeOfDay(20), until = TimeOfDay(7)
+        #expect([(19, false), (20, true), (0, true), (6, true), (7, false)].allSatisfy { DaytimePalette.isDark(at: TimeOfDay($0.0), from: from, until: until) == $0.1 })
+        #expect(!DaytimePalette.isDark(at: TimeOfDay(3), from: from, until: from))
+    }
+}
+
+@Suite struct DashboardLayoutTests {
+    @Test func halvesShareARow() {
+        let rows = DashboardLayout.rows([.progress, .nextAlarm, .countdown, .grove, .reminders, .shopping], compact: [.nextAlarm, .countdown, .grove, .shopping])
+        #expect(rows == [[.progress], [.nextAlarm, .countdown], [.grove], [.reminders], [.shopping]])
+    }
+
+    /// Verschoben wird an der sichtbaren Nachbarkarte vorbei, auch wenn dazwischen etwas verborgen ist.
+    @Test func movesPastHiddenCards() {
+        let cards: [DashboardCard] = [.progress, .timers, .reminders]
+        #expect(DashboardLayout.moved(.progress, by: 1, in: cards, visible: [.progress, .reminders]) == [.timers, .reminders, .progress])
+        #expect(DashboardLayout.moved(.progress, by: -1, in: cards, visible: [.progress, .reminders]) == cards)
+    }
+
+    @Test func updatesRespectOwnChoices() {
+        var untouched = AppSettings()
+        untouched.dashboard = AppSettings.formerDashboard
+        untouched.dashboardRevision = 2
+        untouched.appearance.theme = .original
+        untouched.adoptNewStandards(isNew: false)
+        #expect(untouched.dashboard == AppSettings.standardDashboard && untouched.compactCards == AppSettings.standardCompact && untouched.appearance.theme == .daytime)
+        // Danach gilt jede eigene Wahl, auch die Rückkehr zum früheren Design.
+        untouched.appearance.theme = .original
+        untouched.adoptNewStandards(isNew: false)
+        #expect(untouched.appearance.theme == .original)
+        var own = AppSettings()
+        own.dashboard = [.reminders, .commitments]
+        own.dashboardRevision = 2
+        own.appearance.theme = .evening
+        own.adoptNewStandards(isNew: false)
+        #expect(own.dashboard == [.reminders, .commitments] && own.compactCards.isEmpty && own.appearance.theme == .evening)
+    }
+
+    @Test func templatesKeepTheirIdentity() {
+        #expect(Set(WidgetDesign.templates.map(\.id)).count == WidgetDesign.templates.count)
+        #expect(WidgetDesign.templates[0].id.uuidString == "7A6E0000-0000-4000-8000-000000000110")
+    }
+}

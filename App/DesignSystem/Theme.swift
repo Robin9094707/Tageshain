@@ -11,10 +11,20 @@ struct Theme: Equatable {
 
     var appearance = AppearanceSettings()
     var reduceMotion = false
+    /// Aktuelle Stunde für das Design „Tageszeit“ und die Darstellung „Nach Uhrzeit“.
+    var hour = 12.0
     /// Verstecktes Extra: ruhige Blätter im Hintergrund.
     var showsNature = false
 
-    var accent: Color { Color(hex: Self.palette(for: appearance).accentHex) }
+    /// Im Dunkeln etwas heller, damit Schrift und Symbole gut lesbar bleiben. „Mitternacht“ ist bereits dafür gemacht.
+    var accent: Color {
+        let base = accent(at: hour)
+        guard appearance.theme != .midnight else { return base }
+        let light = UIColor(base), dark = UIColor(base.mix(with: .white, by: 0.28))
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+    /// Akzent, wie er zu einer anderen Stunde aussieht; für Landschaften mit eigener Uhrzeit.
+    func accent(at hour: Double) -> Color { Color(hex: Self.palette(for: appearance, hour: hour).accentHex) }
     var spacing: CGFloat { appearance.density == .compact ? 10 : 16 }
     var padding: CGFloat { appearance.density == .compact ? 12 : 18 }
     var glass: Glass { appearance.glass == .clear ? .clear : .regular }
@@ -26,10 +36,12 @@ struct Theme: Equatable {
         case .system: return nil
         case .light: return .light
         case .dark: return .dark
+        case .daytime: return DaytimePalette.isDark(at: TimeOfDay(minutes: Int(hour * 60)), from: appearance.darkFrom, until: appearance.darkUntil) ? .dark : .light
         }
     }
 
-    static func palette(for a: AppearanceSettings) -> Palette {
+    /// Ohne Stunde die Tagesfassung; so bleiben zum Beispiel Widgets farblich ruhig.
+    static func palette(for a: AppearanceSettings, hour: Double = 12) -> Palette {
         switch a.theme {
         case .original: Palette(accentHex: "#3E7D5A", light: ["#E3EEE4", "#F3F1E6"], dark: ["#10211A", "#0B120E"])
         case .morningDew: Palette(accentHex: "#3A86B8", light: ["#DDEFFA", "#FAFDFF"], dark: ["#0E1F2B", "#0A1116"])
@@ -37,6 +49,8 @@ struct Theme: Equatable {
         case .sunrise: Palette(accentHex: "#C96A1E", light: ["#FFE9D1", "#FFF7E3"], dark: ["#2B180C", "#170F08"])
         case .midnight: Palette(accentHex: "#63B58A", light: ["#000000", "#0A0F0D"], dark: ["#000000", "#0A0F0D"])
         case .minimal: Palette(accentHex: "#5A6B7B", light: ["#F2F2F7", "#F2F2F7"], dark: ["#000000", "#000000"])
+        case .daytime:
+            { let c = DaytimePalette.colors(hour: hour, strength: a.daytimeStrength, movesAccent: a.daytimeAccent); return Palette(accentHex: c.accent, light: c.light, dark: c.dark) }()
         case .custom: Palette(accentHex: a.accentHex, light: [a.backgroundHex, "#FBFBFB"], dark: ["#15191A", "#0B0D0D"])
         }
     }
@@ -44,6 +58,8 @@ struct Theme: Equatable {
 
 extension EnvironmentValues {
     @Entry var theme = Theme()
+    /// Eigene Farbe einer Karte auf der Startseite.
+    @Entry var cardTint: Color?
 }
 
 struct ThemedBackground: View {
@@ -51,7 +67,7 @@ struct ThemedBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let palette = Theme.palette(for: theme.appearance)
+        let palette = Theme.palette(for: theme.appearance, hour: theme.hour)
         let hexes = scheme == .dark ? palette.dark : palette.light
         let colors = hexes.map { Color(hex: $0) }
         LinearGradient(colors: theme.appearance.usesGradient ? colors : [colors[0], colors[0]], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -86,13 +102,14 @@ extension View {
 struct CardModifier: ViewModifier {
     @Environment(\.theme) private var theme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.cardTint) private var tint
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         content
             .padding(theme.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background { if !theme.appearance.cardHex.isEmpty { shape.fill(Color(hex: theme.appearance.cardHex).opacity(0.16)) } }
+            .background { if let tint { shape.fill(LinearGradient(colors: [tint.opacity(0.2), tint.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing)) } else if !theme.appearance.cardHex.isEmpty { shape.fill(Color(hex: theme.appearance.cardHex).opacity(0.16)) } }
             .background(shape.fill(Color(.secondarySystemGroupedBackground)).shadow(color: .black.opacity(0.06), radius: 12, y: 5))
             .overlay { shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.05), lineWidth: contrast == .increased ? 1 : 0.5) }
     }
@@ -103,12 +120,13 @@ struct CardHeader: View {
     let symbol: String
     var color: Color?
     @Environment(\.theme) private var theme
+    @Environment(\.cardTint) private var tint
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Label(title, systemImage: symbol)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle((color ?? theme.accent).mix(with: .white, by: scheme == .dark ? 0.3 : 0))
+            .foregroundStyle((color ?? tint ?? theme.accent).mix(with: .white, by: scheme == .dark ? 0.3 : 0))
             .accessibilityAddTraits(.isHeader)
     }
 }

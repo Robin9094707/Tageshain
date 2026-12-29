@@ -4,16 +4,20 @@ import TageshainCore
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isCustomizing = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.spacing) {
-                    header
+                    DashboardHeader()
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: theme.spacing, alignment: .top)], spacing: theme.spacing) {
-                        ForEach(model.settings.dashboard) { card in view(for: card) }
+                        ForEach(DashboardLayout.rows(visible, compact: typeSize.isAccessibilitySize ? [] : model.settings.compactCards), id: \.first) { row in
+                            HStack(spacing: theme.spacing) { ForEach(row) { slot($0, isAlone: row.count == 1) } }.fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .animation(theme.animation, value: visible).animation(theme.animation, value: model.settings.compactCards)
                 }
                 .padding(.horizontal).padding(.bottom, 24)
             }
@@ -26,41 +30,43 @@ struct DashboardView: View {
                 ToolbarSpacer(.fixed)
                 ToolbarItem { Button("Startseite anpassen", systemImage: "slider.horizontal.3") { isCustomizing = true } }
             }
-            .sheet(isPresented: $isCustomizing) { NavigationStack { DashboardSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig", systemImage: "checkmark") { isCustomizing = false } } } } }
+            .sheet(isPresented: $isCustomizing) { NavigationStack { DashboardSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig", systemImage: "checkmark") { isCustomizing = false } } } }.presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)) }
         }
     }
 
-    private var greeting: String {
-        let name = model.settings.nickname.isEmpty ? "" : ", \(model.settings.nickname)"
-        let day = model.today
-        if model.settings.easterEggs, day.month == 1, day.day == 1 { return "Frohes neues Jahr\(name)" }
-        if let b = model.settings.birthday, b.month == day.month, b.day == day.day { return "Alles Gute zum Geburtstag\(name)" }
-        switch TimeOfDay(.now).hour {
-        case 5..<11: return "Guten Morgen\(name)"
-        case 11..<17: return "Guten Tag\(name)"
-        case 17..<23: return "Guten Abend\(name)"
-        default: return "Gute Nacht\(name)"
+    /// Karten, die gerade wirklich etwas zeigen.
+    private var visible: [DashboardCard] {
+        model.settings.dashboard.filter { card in
+            switch card {
+            case .timers: model.timers.contains { $0.phase == .running || $0.phase == .paused }
+            case .therapy: model.settings.therapyEnabled
+            case .vacation: model.vacations.contains { $0.endDay >= model.today }
+            default: true
+            }
         }
     }
 
-    /// Landschaft passend zur Uhrzeit mit Begrüßung und Datum.
-    private var header: some View {
-        let now = TimeOfDay(.now)
-        let hour = Double(now.minutes) / 60
-        return Button { Haptics.play(.tap); model.router.plannerDay = model.today; model.router.tab = .planner } label: { VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: greeting).font(.title.bold())
-            Text(verbatim: GermanText.long(model.today)).font(.subheadline.weight(.medium)).opacity(0.85)
-            if let holiday = model.workCalendar.holiday(on: model.today) { Label(holiday.name, systemImage: "star.fill").font(.subheadline.weight(.medium)).opacity(0.85) }
-            Spacer(minLength: 92)
-        }
-        .multilineTextAlignment(.leading)
-        .foregroundStyle(Sky.text(hour))
-        .padding(20).frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-        .background { Landscape(hour: hour, accent: theme.accent) }
-        .clipShape(.rect(cornerRadius: 28, style: .continuous))
-        .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
-        .accessibilityElement(children: .combine)
-        }.buttonStyle(.plain).accessibilityHint("Öffnet die Zeitleiste")
+    private func slot(_ card: DashboardCard, isAlone: Bool) -> some View {
+        let isCompact = model.isCompact(card) && card != .quickActions && !typeSize.isAccessibilitySize
+        return Group { if isCompact { DashboardTile(card: card, isAlone: isAlone) } else { view(for: card) } }
+            .environment(\.cardTint, model.settings.cardColors[card.rawValue].map { Color(hex: $0) })
+            .contentShape(.contextMenuPreview, .rect(cornerRadius: 24, style: .continuous))
+            .contextMenu {
+                if card != .quickActions {
+                    Button(isCompact ? "Ganze Breite" : "Halbe Breite", systemImage: isCompact ? "rectangle.fill" : "rectangle.split.2x1.fill") { model.setCompact(card, !model.isCompact(card)) }
+                }
+                CardColorMenu(card: card)
+                if card != visible.first { Button("Nach oben", systemImage: "arrow.up") { move(card, -1) } }
+                if card != visible.last { Button("Nach unten", systemImage: "arrow.down") { move(card, 1) } }
+                Button("Startseite anpassen", systemImage: "slider.horizontal.3") { isCustomizing = true }
+                Button("Ausblenden", systemImage: "eye.slash", role: .destructive) { model.hide(card) }
+            }
+    }
+
+    private func move(_ card: DashboardCard, _ step: Int) {
+        let shown = visible
+        model.updateSettings { $0.dashboard = DashboardLayout.moved(card, by: step, in: $0.dashboard, visible: shown) }
+        Haptics.play(.selection)
     }
 
     @ViewBuilder
@@ -109,53 +115,24 @@ private struct ProgressCard: View {
 private struct QuickActionsCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
-
-    private struct Action: Identifiable {
-        let id: String
-        let symbol: String
-        let sheet: Router.Sheet
-        var adds = true
-    }
-
-    private var actions: [Action] {
-        let today = model.today
-        var alarm = AlarmDefinition(name: "Wecker", time: TimeOfDay(7))
-        alarm.isTemporary = true
-        var routine = Routine()
-        routine.startDay = today
-        var list = [Action(id: "Erinnerung", symbol: "checklist", sheet: .reminder(Reminder(title: "", dueDay: today))),
-                    Action(id: "Wecker", symbol: "alarm", sheet: .alarm(alarm)),
-                    Action(id: "Timer", symbol: "timer", sheet: .timer),
-                    Action(id: "Termin", symbol: "calendar.badge.plus", sheet: .event(PlannerEvent(title: "", day: today, start: TimeOfDay(min(TimeOfDay(.now).hour + 1, 23)), duration: 60))),
-                    Action(id: "Einkauf", symbol: "cart.badge.plus", sheet: .shopping(nil)),
-                    Action(id: "Routine", symbol: "sparkles", sheet: .routine(routine)),
-                    Action(id: "Atempause", symbol: "wind", sheet: .breathing, adds: false),
-                    Action(id: "Vorhaben", symbol: "checkmark.seal", sheet: .commitment(model.newCommitment())),
-                    Action(id: "Vorfreude", symbol: "gift", sheet: .countdown(model.newCountdown()))]
-        if model.settings.therapyEnabled {
-            var s = TherapySession()
-            s.day = today
-            list.append(Action(id: "Therapie", symbol: "person.2", sheet: .therapy(s)))
-        }
-        return list
-    }
+    @Environment(\.cardTint) private var tint
 
     var body: some View {
         ScrollView(.horizontal) {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
-                    ForEach(actions) { action in
-                        Button { Haptics.play(.tap); model.router.sheet = action.sheet } label: {
+                    ForEach(model.settings.quickActions.filter(model.isAvailable)) { action in
+                        Button { Haptics.play(.tap); model.perform(action) } label: {
                             VStack(spacing: 6) {
-                                Image(systemName: action.symbol).font(.title3).frame(height: 24)
-                                Text(verbatim: action.id).font(.caption.weight(.medium))
+                                Image(systemName: action.symbol).font(.title3).foregroundStyle(tint ?? theme.accent).frame(height: 24)
+                                Text(verbatim: action.title).font(.caption.weight(.medium))
                             }
                             .frame(minWidth: 68).padding(.vertical, 12).padding(.horizontal, 8)
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .glassEffect(theme.glass.interactive(), in: .rect(cornerRadius: 20))
-                        .accessibilityLabel(action.adds ? "\(action.id) hinzufügen" : action.id)
+                        .accessibilityLabel(action.adds ? "\(action.title) hinzufügen" : action.title)
                     }
                 }
                 .padding(.vertical, 4)
@@ -344,40 +321,5 @@ private struct TherapyCard: View {
             } else { Text("Kein Termin geplant").font(.subheadline).foregroundStyle(.secondary) }
         }
         .card()
-    }
-}
-
-struct DashboardSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        List {
-            Section("Sichtbar") {
-                ForEach(model.settings.dashboard) { card in
-                    HStack {
-                        Label(card.title, systemImage: card.symbol)
-                        Spacer()
-                        Button("Ausblenden", systemImage: "minus.circle.fill") { model.updateSettings { $0.dashboard.removeAll { $0 == card } } }
-                            .labelStyle(.iconOnly).foregroundStyle(.red).buttonStyle(.borderless)
-                    }
-                }
-                .onMove { from, to in model.updateSettings { $0.dashboard.move(fromOffsets: from, toOffset: to) } }
-            }
-            let hidden = DashboardCard.allCases.filter { !model.settings.dashboard.contains($0) && ($0 != .therapy || model.settings.therapyEnabled) }
-            if !hidden.isEmpty {
-                Section("Weitere Karten") {
-                    ForEach(hidden) { card in
-                        HStack {
-                            Label(card.title, systemImage: card.symbol)
-                            Spacer()
-                            Button("Hinzufügen", systemImage: "plus.circle.fill") { model.updateSettings { $0.dashboard.append(card) } }
-                                .labelStyle(.iconOnly).foregroundStyle(.green).buttonStyle(.borderless)
-                        }
-                    }
-                }
-            }
-        }
-        .environment(\.editMode, .constant(.active))
-        .themedForm().navigationTitle("Startseite").navigationBarTitleDisplayMode(.inline)
     }
 }

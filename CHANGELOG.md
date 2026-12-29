@@ -13,7 +13,7 @@ Erste Version für TestFlight.
 - Einkaufslisten mit Mehrfacheingabe
 - Ortsregeln, Urlaub, Arbeitstage und Feiertage aller 16 Bundesländer
 - Hain-Assistent, Siri-Kurzbefehle, Widgets, Live-Aktivitäten
-- Sieben Designs mit Liquid Glass
+- Acht Designs mit Liquid Glass
 - Willkommensseite mit Sonnenaufgang, Begrüßung auf der Heute-Seite mit Landschaft passend zur Uhrzeit
 - Vorfreude: Tage bis zu schönen Anlässen, auf Wunsch jährlich
 - Atempause: geführte Atemübung ohne Aufzeichnung
@@ -25,4 +25,11 @@ Erste Version für TestFlight.
 - Sechs weitere Widgets und eine Widget-Werkstatt für eigene Entwürfe
 - Wecker mit Landschaft zur Weckzeit und Bestätigung nach dem Stellen
 - Einstellbare Haptik: Stärke und Gruppen
+- „Mein Widget“: Entwurf oder Vorlage per langem Druck auf das Widget auswählen
+- Widgets für den Sperrbildschirm: Tagesuhr, Aufgaben, Wecker, Vorfreude und mehr, auch mit eigenen Entwürfen
+- Kontrollzentrum: Schnellaktion, Timer starten, Wecker ein/aus, Atempause
+- Startseite: halbe Karten, eigene Farben, wählbarer Kopfbereich mit eigenem Bild, eigene Schnellaktionen, Anpassen per langem Druck
+- Uhrzeit-Rad beim Wecker: Sonne, Mond und Himmel folgen schon beim Drehen
+- Design „Tageszeit“ mit heller und dunkler Fassung für jede Stunde, Darstellung „Nach Uhrzeit“
+- Standort „Immer“ wird gefragt, sobald eine Ortsregel ihn braucht
 - Verschlüsselte Sicherung mit Vorschau beim Wiederherstellen

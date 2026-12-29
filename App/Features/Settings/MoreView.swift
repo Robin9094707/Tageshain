@@ -53,16 +53,16 @@ struct ThemePicker: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
-            ForEach(AppearanceSettings.Theme.allCases, id: \.self) { t in
+            ForEach([.daytime] + AppearanceSettings.Theme.allCases.filter { $0 != .daytime }, id: \.self) { t in
                 var a = model.settings.appearance
                 let palette: Theme.Palette = { a.theme = t; return Theme.palette(for: a) }()
                 let isOn = model.settings.appearance.theme == t
                 Button { model.updateSettings { $0.appearance.theme = t } } label: {
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 16)
-                            .fill(LinearGradient(colors: (t == .midnight ? palette.dark : palette.light).map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .fill(LinearGradient(colors: t == .daytime ? [6.5, 9, 13, 18.5, 23].map { Sky.colors($0)[1] } : (t == .midnight ? palette.dark : palette.light).map { Color(hex: $0) }, startPoint: t == .daytime ? .leading : .topLeading, endPoint: t == .daytime ? .trailing : .bottomTrailing))
                             .frame(height: 58)
-                            .overlay { Circle().fill(Color(hex: palette.accentHex)).frame(width: 24) }
+                            .overlay { if t == .daytime { Image(systemName: "sun.horizon.fill").font(.title3).foregroundStyle(.white).shadow(radius: 3) } else { Circle().fill(Color(hex: palette.accentHex)).frame(width: 24) } }
                             .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), lineWidth: isOn ? 3 : 1) }
                         Text(verbatim: t.title).font(.caption).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true)
                     }
@@ -78,6 +78,7 @@ struct AppearanceView: View {
         let a = model.settings.appearance
         Form {
             Section("Design") { ThemePicker() }
+            if a.theme == .daytime { DaytimeSection() }
             if a.theme == .custom {
                 Section("Individuell") {
                     ColorField(title: "Akzentfarbe", hex: model.binding(\.appearance.accentHex))
@@ -86,6 +87,10 @@ struct AppearanceView: View {
             }
             Section {
                 Picker("Darstellung", selection: model.binding(\.appearance.scheme)) { ForEach(AppearanceSettings.Scheme.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }.disabled(a.theme == .midnight)
+                if a.scheme == .daytime, a.theme != .midnight {
+                    TimeField(title: "Dunkel ab", time: model.binding(\.appearance.darkFrom))
+                    TimeField(title: "Hell ab", time: model.binding(\.appearance.darkUntil))
+                }
                 Toggle("Farbverlauf im Hintergrund", isOn: model.binding(\.appearance.usesGradient))
                 Picker("Liquid Glass", selection: model.binding(\.appearance.glass)) { ForEach(AppearanceSettings.Glass.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
                 Picker("Layout", selection: model.binding(\.appearance.density)) { ForEach(AppearanceSettings.Density.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) } }
@@ -100,6 +105,31 @@ struct AppearanceView: View {
             }
             Section { NavigationLink("Startseite anordnen") { DashboardSettings() } }
         }.themedForm().navigationTitle("Erscheinungsbild")
+    }
+}
+
+/// Einstellungen und Vorschau für das Design „Tageszeit“. Der Regler färbt die ganze App sofort um.
+private struct DaytimeSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let hour = model.router.previewHour ?? Sky.hour(of: .now)
+        Section {
+            VStack(spacing: 12) {
+                Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.3, travels: true).frame(height: 120).clipShape(.rect(cornerRadius: 18, style: .continuous))
+                    .overlay(alignment: .topLeading) { Text(verbatim: TimeOfDay(minutes: Int((hour * 60).rounded())).text).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit().foregroundStyle(Sky.text(hour)).padding(14) }
+                Slider(value: Binding(get: { hour }, set: { new in
+                    if Int(new) != Int(hour) { Haptics.play(.selection) }
+                    model.router.previewHour = new
+                }), in: 0...23.75) { Text("Vorschau der Uhrzeit") } minimumValueLabel: { Image(systemName: "moon.stars") } maximumValueLabel: { Image(systemName: "moon.stars.fill") }
+                    .accessibilityValue(Text(verbatim: "\(TimeOfDay(minutes: Int((hour * 60).rounded())).text) Uhr"))
+            }.padding(.vertical, 6)
+            if model.router.previewHour != nil { Button("Zurück zu jetzt", systemImage: "clock.arrow.circlepath") { model.router.previewHour = nil; Haptics.play(.tap) } }
+            LabeledContent("Stärke") { Slider(value: model.binding(\.appearance.daytimeStrength), in: 0.2...1) { Text("Stärke") }.frame(maxWidth: 200) }
+            Toggle("Akzentfarbe wandert mit", isOn: model.binding(\.appearance.daytimeAccent))
+        } header: { Text("Tageszeit") } footer: { Text("Morgens warm, tagsüber frisch, abends ruhig, nachts tiefblau. Jede Stunde gibt es in Hell und Dunkel. Der Regler zeigt nur eine Vorschau.") }
+        .onDisappear { model.router.previewHour = nil }
     }
 }
 

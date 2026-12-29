@@ -51,6 +51,7 @@ struct PermissionsView: View {
                 row("Apple Intelligence", AssistantService.modelState.text, AssistantService.modelState == .available ? "Verfügbar" : "Nicht verfügbar")
                 row("Siri und Kurzbefehle", "Therapieinhalte sind dort nie verfügbar.", model.settings.siriEnabled ? "Eingeschaltet" : "Ausgeschaltet")
             } footer: { Text("Tageshain fragt erst dann nach einer Erlaubnis, wenn du die passende Funktion nutzt.") }
+            Section("Standort") { LocationAccessRows() }
             Section { OpenSettingsButton() }
         }
         .themedForm().navigationTitle("Berechtigungen")

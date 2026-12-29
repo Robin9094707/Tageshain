@@ -10,14 +10,29 @@ struct DesignEntity: AppEntity {
     static let defaultQuery = DesignQuery()
     let id: UUID
     let name: String
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    let detail: String
+    let symbol: String
+    init(_ d: WidgetDesign) {
+        id = d.id
+        name = d.name
+        detail = "\(d.content.title) · \(d.background.title)"
+        symbol = d.content.symbol
+    }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)", image: .init(systemName: symbol)) }
 }
 
 struct DesignQuery: EntityQuery {
-    private var all: [DesignEntity] { SharedSnapshot.load().designs.map { DesignEntity(id: $0.id, name: $0.name) } }
-    func entities(for identifiers: [UUID]) async throws -> [DesignEntity] { all.filter { identifiers.contains($0.id) } }
-    func suggestedEntities() async throws -> [DesignEntity] { all }
-    func defaultResult() async -> DesignEntity? { all.first }
+    private var own: [DesignEntity] { SharedSnapshot.load().designs.map(DesignEntity.init) }
+    /// Vorlagen ohne eigenes Bild; so ist auch ohne eigenen Entwurf sofort etwas wählbar.
+    private var templates: [DesignEntity] { WidgetDesign.templates.filter { $0.background != .photo }.map(DesignEntity.init) }
+    func entities(for identifiers: [UUID]) async throws -> [DesignEntity] { (own + templates).filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> IntentItemCollection<DesignEntity> {
+        var sections: [IntentItemSection<DesignEntity>] = []
+        if !own.isEmpty { sections.append(IntentItemSection("Deine Entwürfe", items: own.map { IntentItem($0) })) }
+        sections.append(IntentItemSection("Vorlagen", items: templates.map { IntentItem($0) }))
+        return IntentItemCollection(sections: sections)
+    }
+    func defaultResult() async -> DesignEntity? { own.first }
 }
 
 struct ChooseDesignIntent: WidgetConfigurationIntent {
@@ -31,11 +46,19 @@ struct CountdownEntity: AppEntity {
     static let defaultQuery = CountdownQuery()
     let id: UUID
     let name: String
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    let detail: String
+    let symbol: String
+    init(_ c: Countdown) {
+        id = c.id
+        name = c.title
+        detail = c.next(from: Day(.now)).map { "\(GermanText.dayMonth($0)) \($0.year)" } ?? "Vorbei"
+        symbol = c.symbol
+    }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)", image: .init(systemName: symbol)) }
 }
 
 struct CountdownQuery: EntityQuery {
-    private var all: [CountdownEntity] { SharedSnapshot.load().countdowns.map { CountdownEntity(id: $0.id, name: $0.title) } }
+    private var all: [CountdownEntity] { SharedSnapshot.load().countdowns.map(CountdownEntity.init) }
     func entities(for identifiers: [UUID]) async throws -> [CountdownEntity] { all.filter { identifiers.contains($0.id) } }
     func suggestedEntities() async throws -> [CountdownEntity] { all }
 }
@@ -97,7 +120,7 @@ struct CountdownProvider: AppIntentTimelineProvider {
 }
 
 extension SharedSnapshot {
-    func design(_ id: UUID?) -> WidgetDesign? { designs.first { $0.id == id } ?? (id == nil ? designs.first : nil) }
+    func design(_ id: UUID?) -> WidgetDesign? { (designs + WidgetDesign.templates).first { $0.id == id } ?? designs.first }
 }
 
 private extension View {
@@ -113,7 +136,7 @@ private extension WidgetFamily {
 struct CustomWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "custom", intent: ChooseDesignIntent.self, provider: DesignProvider()) { CustomWidgetView(entry: $0) }
-            .configurationDisplayName("Mein Widget").description("Dein eigener Entwurf aus der Widget-Werkstatt.").supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+            .configurationDisplayName("Mein Widget").description("Dein eigener Entwurf aus der Widget-Werkstatt.").supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -122,7 +145,11 @@ private struct CustomWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if let d = entry.snapshot.design(entry.id) {
+        if let shape = family.lockShape {
+            let d = entry.snapshot.design(entry.id)
+            LockFace(content: d.map { LockContent($0.content) } ?? .dayClock, snapshot: entry.snapshot, date: entry.date, shape: shape, countdownID: d?.countdownID, text: d?.text ?? "")
+                .containerBackground(.clear, for: .widget).link(d.map(target) ?? "studio")
+        } else if let d = entry.snapshot.design(entry.id) {
             DesignForeground(design: d, snapshot: entry.snapshot, date: entry.date, size: family.size)
                 .containerBackground(for: .widget) { DesignBackground(design: d, photo: d.background == .photo ? SharedSnapshot.photo(d.photoID) : nil, date: entry.date) }
                 .link(target(d))
@@ -173,18 +200,9 @@ private struct CountdownWidgetView: View {
 
     @ViewBuilder
     private func content(_ c: Countdown) -> some View {
-        let face = c.display(now: entry.date) ?? ("0", "Vorbei")
         switch family {
-        case .accessoryInline: Label("\(face.value == "0" ? "" : "\(face.value) \(face.label): ")\(c.title)", systemImage: c.symbol)
-        case .accessoryCircular:
-            Gauge(value: c.progress(on: Day(entry.date))) { Image(systemName: c.symbol) } currentValueLabel: { if face.value == "0" { Image(systemName: "party.popper.fill") } else { Text(verbatim: face.value) } }
-                .gaugeStyle(.accessoryCircularCapacity).containerBackground(.background, for: .widget)
-        case .accessoryRectangular:
-            VStack(alignment: .leading) {
-                Label(c.title, systemImage: c.symbol).font(.headline).lineLimit(1).widgetAccentable()
-                Text(verbatim: face.value == "0" ? face.label : "\(face.value) \(face.label)").font(.subheadline)
-                ProgressView(value: c.progress(on: Day(entry.date)))
-            }.containerBackground(.background, for: .widget)
+        case .accessoryInline, .accessoryCircular, .accessoryRectangular:
+            LockFace(content: .countdown, snapshot: entry.snapshot, date: entry.date, shape: family.lockShape ?? .circular, countdownID: c.id).containerBackground(.clear, for: .widget)
         default:
             CountdownForeground(countdown: c, date: entry.date, isWide: family != .systemSmall)
                 .containerBackground(for: .widget) { CountdownBackground(countdown: c, photo: SharedSnapshot.photo(c.photoID)) }
@@ -197,7 +215,7 @@ private struct CountdownWidgetView: View {
 struct CommitmentWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "commitments", provider: HourlyProvider()) { CommitmentWidgetView(entry: $0) }
-            .configurationDisplayName("Dranbleiben").description("Deine Vorhaben für heute, direkt zum Bestätigen.").supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
+            .configurationDisplayName("Dranbleiben").description("Deine Vorhaben für heute, direkt zum Bestätigen.").supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
 
@@ -210,8 +228,8 @@ private struct CommitmentWidgetView: View {
         let done = items.filter(\.isDone).count
         let accent = Color(hex: entry.snapshot.accentHex)
         Group {
-            if family == .accessoryCircular {
-                Gauge(value: Double(done), in: 0...Double(max(items.count, 1))) { Image(systemName: "checkmark.seal.fill") } currentValueLabel: { Text(verbatim: "\(done)/\(items.count)") }.gaugeStyle(.accessoryCircularCapacity)
+            if let shape = family.lockShape {
+                LockFace(content: .commitments, snapshot: entry.snapshot, date: entry.date, shape: shape)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {

@@ -58,6 +58,78 @@ final class TageshainUITests: XCTestCase {
         shot("10-design")
     }
 
+    /// Startseite direkt an der Karte und in den Einstellungen umbauen.
+    func testCustomizeDashboard() {
+        let app = launch("-demo")
+        let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mein Tag'")).firstMatch
+        XCTAssertTrue(app.staticTexts["Mein Tag"].firstMatch.waitForExistence(timeout: 20))
+        app.staticTexts["Mein Tag"].firstMatch.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Halbe Breite"].waitForExistence(timeout: 5))
+        shot("70-karte-menue")
+        app.buttons["Halbe Breite"].tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        app.buttons["Startseite anpassen"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Kopfbereich"].waitForExistence(timeout: 10))
+        app.swipeUp()
+        shot("71-anpassen")
+        let hide = app.buttons["Schnellaktionen ausblenden"]
+        for _ in 0..<4 where !hide.isHittable { app.swipeUp(velocity: .slow) }
+        hide.tap()
+        app.buttons["Fertig"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Timer hinzufügen"].waitForNonExistence(timeout: 5))
+        shot("72-startseite")
+        app.swipeUp(); shot("73-startseite-unten")
+    }
+
+    /// Das Tageszeit-Design lässt sich mit dem Regler durch den Tag schieben.
+    func testDaytimeTheme() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        app.staticTexts["Erscheinungsbild"].tap()
+        let slider = app.sliders["Vorschau der Uhrzeit"]
+        for _ in 0..<6 where !(slider.exists && slider.isHittable) { app.swipeUp(velocity: .slow) }
+        for (name, position) in [("80-morgen", 0.3), ("81-mittag", 0.55), ("82-abend", 0.8), ("83-nacht", 0.97)] {
+            slider.adjust(toNormalizedSliderPosition: position); shot(name)
+        }
+        app.buttons["Zurück zu jetzt"].tap()
+        XCTAssertTrue(app.buttons["Zurück zu jetzt"].waitForNonExistence(timeout: 5))
+    }
+
+    /// Eine Ortsregel mit Zeitfenster fragt nacheinander nach „Beim Verwenden“ und „Immer“.
+    func testLocationAlways() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .location)
+        app.launchArguments = ["-uitest", "-demo"]
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        app.staticTexts["Orte"].tap()
+        XCTAssertTrue(app.buttons["Regel hinzufügen"].waitForExistence(timeout: 10))
+        shot("90-orte")
+        app.buttons["Regel hinzufügen"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Pflanzen")
+        app.swipeUp()
+        app.switches["Zeitfenster"].switches.firstMatch.tap()
+        shot("91-ortsregel")
+        app.buttons["save"].tap()
+        for _ in 0..<4 {
+            let alert = springboard.alerts.firstMatch
+            guard alert.waitForExistence(timeout: 8) else { break }
+            shot("92-frage")
+            let choices = ["Beim Verwenden der App erlauben", "In „Immer“ ändern", "Immer erlauben", "Erlauben"]
+            let button = choices.map { alert.buttons[$0] }.first { $0.exists } ?? alert.buttons.element(boundBy: 1)
+            button.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        XCTAssertTrue(app.staticTexts["Standort, Immer"].waitForExistence(timeout: 10))
+        shot("93-immer")
+    }
+
     func testTherapyPlanner() {
         let app = launch("-demo")
         XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
@@ -181,7 +253,12 @@ final class TageshainUITests: XCTestCase {
         XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
         shot("44-wecker-neu")
-        app.pickerWheels.firstMatch.adjust(toPickerWheelValue: "21")
+        let hours = app.descendants(matching: .any)["wheel-hour"].firstMatch
+        XCTAssertEqual(hours.value as? String, "7 Uhr")
+        hours.swipeUp(velocity: .slow)
+        shot("44b-wecker-gedreht")
+        for _ in 0..<40 where hours.value as? String != "21 Uhr" { hours.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 40)).tap(); Thread.sleep(forTimeInterval: 0.4) }
+        XCTAssertEqual(hours.value as? String, "21 Uhr")
         shot("45-wecker-abend")
         app.buttons["save"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Klingelt in'")).firstMatch.waitForExistence(timeout: 5) || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'Klingelt in'")).firstMatch.exists)
@@ -200,10 +277,13 @@ final class TageshainUITests: XCTestCase {
         shot("51-entwurf")
         app.buttons["Mittel"].firstMatch.tap(); shot("52-entwurf-mittel")
         app.buttons["Groß"].firstMatch.tap(); shot("53-entwurf-gross")
+        app.buttons["Sperre"].firstMatch.tap(); shot("53b-entwurf-sperre")
         app.buttons["save"].tap()
         XCTAssertTrue(app.staticTexts["Deine Entwürfe"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Entwurf Abendhimmel'")).count, 2)
         shot("54-werkstatt-danach")
+        for _ in 0..<5 { app.swipeUp() }
+        shot("55-werkstatt-unten")
     }
 
     /// Echte Mitteilung im Simulator: antippen zeigt die Vorschau, von dort geht es zum Eintrag.

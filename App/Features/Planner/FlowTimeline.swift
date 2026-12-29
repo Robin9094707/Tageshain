@@ -53,7 +53,7 @@ struct FlowTimeline: View {
         }
         .foregroundStyle(Sky.text(hour)).shadow(color: .black.opacity(Sky.isDark(hour) ? 0.3 : 0), radius: 4)
         .padding(16).frame(height: 146, alignment: .top)
-        .background { Landscape(hour: hour, accent: theme.accent, hills: 0.22, travels: true, showsTrees: true) }
+        .background { Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.22, travels: true, showsTrees: true) }
         .clipShape(.rect(cornerRadius: 28, style: .continuous)).shadow(color: .black.opacity(0.1), radius: 10, y: 4)
         .padding(.horizontal)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
