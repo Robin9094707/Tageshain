@@ -294,7 +294,8 @@ final class TageshainUITests: XCTestCase {
         if allow.waitForExistence(timeout: 10) { allow.tap() }
         Thread.sleep(forTimeInterval: 2)
         XCUIDevice.shared.press(.home)
-        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Fenster schließen'")).firstMatch
+        // Nur die Mitteilung selbst: Ein Widget auf dem Startbildschirm zeigt denselben Titel und führt in die Planung.
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView' AND label CONTAINS 'Fenster schließen'")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 90))
         shot("60-mitteilung")
         banner.tap()

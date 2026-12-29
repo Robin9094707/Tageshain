@@ -33,3 +33,4 @@ Erste Version für TestFlight.
 - Design „Tageszeit“ mit heller und dunkler Fassung für jede Stunde, Darstellung „Nach Uhrzeit“
 - Standort „Immer“ wird gefragt, sobald eine Ortsregel ihn braucht
 - Verschlüsselte Sicherung mit Vorschau beim Wiederherstellen
+- Test für das Antippen von Mitteilungen berichtigt: Er verwechselte die Mitteilung mit einem Widget auf dem Startbildschirm

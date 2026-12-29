@@ -33,21 +33,23 @@
 | Apple Watch, weitere Sprachen | Nicht umgesetzt | |
 
 ## Prüfstand
-Stand 29.12.2026 für Commit `6684470`, geprüft auf dem Mac des Eigentümers mit Xcode 27.3 und iPhone-17-Simulator (iOS 27.3).
+Stand 29.12.2026, App-Code unverändert seit Commit `6684470`, geprüft auf dem Mac des Eigentümers mit Xcode 27.3 und iPhone-17-Simulator (iOS 27.3).
 
 | Prüfung | Ergebnis |
 | --- | --- |
 | Kernlogik-Tests | 74 von 74 bestanden |
 | Simulator-Build | erfolgreich |
 | App-Tests | 17 von 17 bestanden |
-| Oberflächentests | 12 von 13 bestanden; `testNotificationTap` schlägt wiederholt fehl (4 von 4 Läufen) |
+| Oberflächentests | alle 13 bestanden, aber nicht in einem gemeinsamen Lauf: im letzten Lauf 9 von 9, darunter der reparierte `testNotificationTap` (2 von 2 Läufen). Den Rest hat der Eigentümer übersprungen: `testOnboardingPages`, `testStudio`, `testTherapyPlanner`, `testTimelineAndAlarm`; sie bestanden im Lauf davor mit demselben App-Code |
 | Release-Archiv | erfolgreich (Xcode 27.3, ohne echte Signatur) |
 | Signierung für TestFlight, Upload | noch nicht ausgeführt |
 | Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |
 
 ## Nächste Schritte
-1. Fehler beheben: In `testNotificationTap` erscheint die Mitteilung, aber nach dem Antippen kommt innerhalb von 15 Sekunden keine Vorschau mit „Erledigen“ (`UITests/TageshainUITests.swift:301`). Ursache noch unklar: App oder Test. Danach alle Tests wiederholen.
-2. Aktuelle Fassung auf dem iPhone installieren und die Checkliste in `TESTING.md` durchgehen.
-3. TestFlight, sobald der Eigentümer es im Chat wünscht. Ein Satz genügt (siehe `CLAUDE.md`, „TestFlight-Freigabe“).
+1. Der Eigentümer probiert die App im Simulator aus. Eine direkte Installation auf dem iPhone ist nicht mehr gewünscht.
+2. TestFlight, sobald der Eigentümer es im Chat wünscht. Ein Satz genügt (siehe `CLAUDE.md`, „TestFlight-Freigabe“).
+3. Danach die Checkliste in `TESTING.md` auf dem iPhone durchgehen.
+
+Erledigt am 29.12.2026: Der gemeldete Fehler beim Antippen einer Mitteilung lag im Test, nicht in der App. Er tippte auf das Widget des Startbildschirms, das denselben Titel zeigt, statt auf die Mitteilung.
 
 Hinweis: GitHub hatte zuletzt oft keinen freien Mac. App-Tests deshalb zuerst auf dem eigenen Mac ausführen.
