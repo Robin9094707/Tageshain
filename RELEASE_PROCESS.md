@@ -19,9 +19,14 @@ Der Eigentümer schreibt im Chat „Lade die App auf TestFlight hoch“. Das gen
 
 Nach einem Fehlschlag zuerst die Ursache klären. Vor einem neuen Versuch prüfen, ob der Build bereits bei Apple angekommen ist.
 
-**Wenn GitHub keinen freien Mac hat:** Mit derselben Freigabe darf der Upload vom Mac des Eigentümers erfolgen, über das in Xcode angemeldete Apple-Konto und ohne die GitHub-Secrets: Archiv mit `Scripts/archive.sh` bauen, dann `xcodebuild -exportArchive -allowProvisioningUpdates` mit einer Kopie von `Config/ExportOptions.plist`, darin `destination` = `upload`, `manageAppVersionAndBuildNumber` = `true` und die eigene `teamID`. Die Kopie nicht einchecken. Testhinweise und Testgruppe danach in App Store Connect kontrollieren.
+**Vom Mac des Eigentümers (bevorzugt, erprobt mit 1.0.0 und 1.1.0):** Mit derselben Freigabe, ohne GitHub-Secrets. Es wird die P8-Datei des Eigentümers an ihrem Ort benutzt, nie kopiert, ausgegeben oder eingecheckt.
+1. `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH` und `SSL_CERT_FILE=/etc/ssl/cert.pem` setzen, dann `Scripts/asc.py check` und `next-build <Version>`.
+2. `Scripts/archive.sh <Archiv> <Build>`.
+3. Signieren mit `xcodebuild -exportArchive -allowProvisioningUpdates` und einer Kopie von `Config/ExportOptions.plist` samt `teamID`. Hier genügt die Xcode-Anmeldung, **ohne** `-authenticationKey…`.
+4. Hochladen mit `xcrun altool --validate-app` und `--upload-app` und dem Schlüssel (`API_PRIVATE_KEYS_DIR`). Es zählt „UPLOAD SUCCEEDED“; die Zeile „Failed to create URL for CDUploaderStateInfoResumeFilePath“ ist harmlos.
+5. `Scripts/asc.py wait` und `beta`.
 
-Beide Wege sind noch nicht erprobt.
+`destination` = `upload` über die Xcode-Anmeldung scheitert mit „providerId“; nicht erneut versuchen. Nie gleichzeitig einen Upload über GitHub laufen lassen. Der Upload über GitHub ist noch nicht erprobt, dort bestand nur die Zugangsprüfung.
 
 ## Einzelheiten
 - **Build-Nummer:** höchste vorhandene Nummer in App Store Connect plus eins, mindestens die Laufnummer des Workflows. Es läuft immer nur ein Release gleichzeitig.
