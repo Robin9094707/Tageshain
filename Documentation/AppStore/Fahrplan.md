@@ -5,7 +5,10 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Schritt | Wer | Stand |
 | --- | --- | --- |
 | Texte, Bilder, Prüfnotizen als Entwurf | Claude | erledigt |
-| Texte und Bilder freigeben | Eigentümer | offen |
+| Texte und Bilder freigeben | Eigentümer | erledigt am 29.12.2026 |
+| Texte, Kategorien und Bilder als Entwurf in App Store Connect | Claude | erledigt, Freigabe nach der Prüfung von Hand |
+| Copyright-Zeile (Jahr und Name) | Eigentümer | offen |
+| Preis und Länder prüfen | Eigentümer | offen |
 | Name und Kontakt für Datenschutz- und Hilfeseite | Eigentümer | offen |
 | Beide Seiten öffentlich stellen | Claude, nach Zustimmung | offen |
 | EU-Händlerstatus angeben (App Store Connect → Business) | Eigentümer | offen |
