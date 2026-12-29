@@ -98,6 +98,10 @@ public struct AppSettings: Record {
     public var easterEggs = true
     public var natureMode = false
 
+    /// Gemeinsame Zeiteinteilung aller Therapietermine; leer = mitgelieferte Einteilung.
+    public var therapyPlanSegments: [TherapySegment] = []
+    public var therapyPlanMinutes = 60
+
     // Datenschutz
     public var locksTherapy = false
     public var locksApp = false

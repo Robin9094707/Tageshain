@@ -99,7 +99,9 @@ struct TherapyDetailView: View {
                         if !s.therapist.isEmpty { Label(s.therapist, systemImage: "person").font(.subheadline) }
                     }.card()
                     VStack(spacing: 14) {
-                        TherapyRing(segments: .constant(s.segments), duration: s.durationMinutes, isInteractive: false).frame(maxWidth: 300)
+                        let plan = model.therapyPlan(for: s)
+                        TherapyRing(segments: .constant(plan), duration: s.durationMinutes, start: s.start, isInteractive: false).frame(maxWidth: 320)
+                        TherapyLegend(segments: plan, start: s.start)
                         HStack {
                             Button("Zeit einteilen", systemImage: "chart.pie") { isPlanning = true }.buttonStyle(.glass)
                             Button(s.run == nil ? "Stunde starten" : "Öffnen", systemImage: "play.fill") { if s.run == nil { model.startTherapy(s) }; isLive = true }.buttonStyle(.glassProminent)
@@ -188,116 +190,48 @@ struct TherapyEditor: View {
     private func save() {
         addTask()
         if session.title.trimmingCharacters(in: .whitespaces).isEmpty { session.title = "Therapie" }
-        model.save(session)
+        model.saveTherapy(session)
         if !session.leadMinutes.isEmpty { Task { await model.notifications.requestAuthorization(); model.scheduleSync() } }
     }
 }
 
 // MARK: Kreisplaner
 
-/// Proportionaler Kreis der gesamten Stunde. Griffe an den Grenzen verschieben die Dauer minutengenau.
-struct TherapyRing: View {
-    @Binding var segments: [TherapySegment]
-    let duration: Int
-    var isInteractive = true
-    var selection: Binding<UUID?> = .constant(nil)
-    /// Verstrichene Minuten im Live-Modus.
-    var progress: Double?
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        let total = TherapyLayout.total(segments)
-        let scale = Double(max(duration, total, 1))
-        let offsets = TherapyLayout.offsets(segments)
-        GeometryReader { geo in
-            let size = min(geo.size.width, geo.size.height)
-            let width = size * 0.15
-            let radius = (size - width) / 2 - 8
-            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-            ZStack {
-                Circle().stroke(.quaternary, lineWidth: width).frame(width: radius * 2, height: radius * 2)
-                ForEach(Array(segments.enumerated()), id: \.element.id) { i, s in
-                    let isSelected = selection.wrappedValue == s.id
-                    ArcShape(start: Double(offsets[i].start) / scale, end: Double(offsets[i].end) / scale)
-                        .stroke(Color(hex: s.colorHex), style: .init(lineWidth: isSelected ? width * 1.2 : width))
-                        .frame(width: radius * 2, height: radius * 2)
-                        .contentShape(ArcShape(start: Double(offsets[i].start) / scale, end: Double(offsets[i].end) / scale).stroke(style: .init(lineWidth: width)))
-                        .onTapGesture { selection.wrappedValue = isSelected ? nil : s.id; Haptics.play(.selection) }
-                        .accessibilityElement().accessibilityLabel("\(s.name), \(s.minutes) Minuten")
-                    if Double(s.minutes) / scale > 0.07 {
-                        Image(systemName: s.symbol).font(.system(size: width * 0.36, weight: .bold)).foregroundStyle(.white)
-                            .position(point(Double(offsets[i].start + offsets[i].end) / 2 / scale, radius, center)).allowsHitTesting(false).accessibilityHidden(true)
-                    }
-                }
-                if let progress {
-                    Circle().fill(.background).overlay { Circle().stroke(.primary, lineWidth: 3) }.frame(width: 18, height: 18)
-                        .position(point(min(progress / scale, 1), radius, center)).accessibilityHidden(true)
-                }
-                if isInteractive {
-                    ForEach(Array(segments.enumerated()), id: \.element.id) { i, s in
-                        Circle().fill(.white).shadow(radius: 2).frame(width: 22, height: 22).frame(width: 44, height: 44).contentShape(.circle)
-                            .position(point(Double(offsets[i].end) / scale, radius, center))
-                            .gesture(DragGesture(coordinateSpace: .named("ring")).onChanged { g in
-                                let current = Double(offsets[i].end) / scale
-                                var f = atan2(g.location.x - center.x, center.y - g.location.y) / (2 * .pi)
-                                if f < 0 { f += 1 }
-                                // Kein Sprung über den Nullpunkt.
-                                if f - current > 0.5 { f = 0 } else if current - f > 0.5 { f = 1 }
-                                let moved = TherapyLayout.movingBoundary(segments, after: i, to: Int((f * scale).rounded()), duration: duration)
-                                if moved != segments { segments = moved; Haptics.play(.selection) }
-                            })
-                            .accessibilityElement().accessibilityLabel("Ende von \(s.name)").accessibilityValue("\(s.minutes) Minuten")
-                            .accessibilityAdjustableAction { d in segments = TherapyLayout.movingBoundary(segments, after: i, to: offsets[i].end + (d == .increment ? 1 : -1), duration: duration) }
-                    }
-                }
-                if progress == nil {
-                    VStack(spacing: 2) {
-                        Text(verbatim: "\(total)").font(.system(size: size * 0.15, weight: .bold, design: .rounded)).foregroundStyle(total > duration ? .red : .primary)
-                        Text(verbatim: "von \(duration) Min.").font(.footnote).foregroundStyle(.secondary)
-                    }.accessibilityElement(children: .combine)
-                }
-            }
-            .coordinateSpace(.named("ring"))
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .animation(isInteractive ? nil : theme.animation, value: segments)
-    }
-
-    private func point(_ fraction: Double, _ radius: Double, _ center: CGPoint) -> CGPoint {
-        let angle = fraction * 2 * .pi
-        return CGPoint(x: center.x + sin(angle) * radius, y: center.y - cos(angle) * radius)
-    }
-}
-
-struct ArcShape: Shape {
-    var start: Double
-    var end: Double
-    var animatableData: AnimatablePair<Double, Double> {
-        get { .init(start, end) }
-        set { start = newValue.first; end = newValue.second }
-    }
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let gap = end - start > 0.012 ? 0.003 : 0
-        p.addArc(center: CGPoint(x: r.midX, y: r.midY), radius: r.width / 2, startAngle: .degrees((start + gap) * 360 - 90), endAngle: .degrees((end - gap) * 360 - 90), clockwise: false)
-        return p
-    }
-}
-
 struct SegmentPlanner: View {
     @State var session: TherapySession
     @Environment(AppModel.self) private var model
     @State private var selected: UUID?
     @State private var templateName = ""
+    @State private var appliesToAll = true
+    @State private var didLoad = false
+    /// Verhältnis vor der ersten Änderung der Dauer, damit mehrfaches Ändern nichts verfälscht.
+    @State private var original: (segments: [TherapySegment], duration: Int, result: [TherapySegment])?
+
+    /// Füllen die Abschnitte die Stunde genau aus, wachsen und schrumpfen sie mit der Gesamtdauer.
+    private var durationBinding: Binding<Int> {
+        Binding(get: { session.durationMinutes }, set: { new in
+            if TherapyLayout.free(session.segments, duration: session.durationMinutes) == 0 {
+                if original?.result != session.segments { original = (session.segments, session.durationMinutes, []) }
+                if let o = original {
+                    session.segments = TherapyLayout.fitted(o.segments, from: o.duration, to: new)
+                    original?.result = session.segments
+                }
+            }
+            session.durationMinutes = new
+        })
+    }
 
     var body: some View {
         let free = TherapyLayout.free(session.segments, duration: session.durationMinutes)
-        EditorFrame(title: "Zeit einteilen", onSave: { model.save(session) }) {
+        EditorFrame(title: "Zeit einteilen", onSave: { model.saveTherapyPlan(session, forAll: appliesToAll) }) {
             Section {
-                TherapyRing(segments: $session.segments, duration: session.durationMinutes, selection: $selected).frame(maxWidth: 340).frame(maxWidth: .infinity)
+                TherapyRing(segments: $session.segments, duration: session.durationMinutes, start: session.start, selection: $selected).frame(maxWidth: 340).frame(maxWidth: .infinity)
                 if free < 0 { Label("Deine Abschnitte sind \(-free) Min. länger als die Stunde. Es wird nichts automatisch gekürzt.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } else if free > 0 { Label("\(free) Min. freie Zeit", systemImage: "circle.dotted").foregroundStyle(.secondary) }
-                DurationStepper(title: "Gesamtdauer", minutes: $session.durationMinutes, range: 5...480)
-            } footer: { Text("Ziehe die weißen Griffe, um Grenzen zu verschieben.") }
+                DurationStepper(title: "Gesamtdauer", minutes: durationBinding, range: 5...480)
+            } footer: { Text("Ziehe die weißen Griffe, um Grenzen zu verschieben. Tippe auf einen Abschnitt, um seine Zeiten zu sehen.") }
+            Section { Toggle("Für alle Therapien übernehmen", isOn: $appliesToAll) } footer: {
+                Text(appliesToAll ? "Gilt für neue und kommende Termine und wird an deren Dauer angepasst. Termine mit eigener Einteilung bleiben unverändert." : "Diese Einteilung gilt nur für diesen Termin.")
+            }
             Section("Abschnitte") {
                 let offsets = TherapyLayout.offsets(session.segments)
                 ForEach(Array(session.segments.enumerated()), id: \.element.id) { i, s in
@@ -340,6 +274,12 @@ struct SegmentPlanner: View {
                     Button("Speichern") { model.save(TherapyTemplate(name: templateName, durationMinutes: session.durationMinutes, segments: session.segments)); templateName = "" }.disabled(templateName.isEmpty || session.segments.isEmpty)
                 }
             }
+        }
+        .onAppear {
+            guard !didLoad else { return }
+            didLoad = true
+            appliesToAll = model.settings.therapyPlanSegments.isEmpty || model.followsTherapyPlan(session)
+            session.segments = model.therapyPlan(for: session)
         }
     }
 
@@ -397,7 +337,7 @@ struct TherapyLiveView: View {
         let finished = run.isFinished(now: now)
         return ScrollView {
             VStack(spacing: 22) {
-                TherapyRing(segments: .constant(display(run)), duration: Int((run.total / 60).rounded()), isInteractive: false, progress: p.totalElapsed / 60)
+                TherapyRing(segments: .constant(run.segments), duration: 1, isInteractive: false, lengths: run.lengths.map { $0 / 60 }, progress: p.totalElapsed / 60)
                     .frame(maxWidth: 330)
                     .overlay {
                         VStack(spacing: 4) {
@@ -435,11 +375,6 @@ struct TherapyLiveView: View {
             if new > old, run.segments[old].signal == .haptic { Haptics.play(.success) }
             Task { await SessionActivityService.refresh(model) }
         }
-    }
-
-    /// Kreis mit den tatsächlich gültigen Längen; übersprungene Abschnitte erhalten null Minuten.
-    private func display(_ run: TherapyRun) -> [TherapySegment] {
-        zip(run.segments, run.lengths).map { s, length in var c = s; c.minutes = Int((length / 60).rounded()); return c }
     }
 
     private func change(_ body: @escaping (inout TherapyRun) -> Void) {

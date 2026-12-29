@@ -62,9 +62,38 @@ final class TageshainUITests: XCTestCase {
         app.buttons["Zeit einteilen"].tap()
         XCTAssertTrue(app.staticTexts["Ankommen"].waitForExistence(timeout: 10))
         shot("11-kreisplaner")
+        let handle = app.descendants(matching: .any)["Ende von Ankommen"].firstMatch
+        XCTAssertEqual(handle.value as? String, "10 Minuten")
+        let grip = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grip.press(forDuration: 0.1, thenDragTo: grip.withOffset(CGVector(dx: 16, dy: 60)))
+        XCTAssertNotEqual(handle.value as? String, "10 Minuten")
+        shot("11b-kreis-verschoben")
         app.buttons["save"].tap()
         app.buttons["Stunde starten"].tap()
         XCTAssertTrue(app.staticTexts["Danach: Gespräch"].waitForExistence(timeout: 10))
         shot("12-live-therapie")
+    }
+
+    /// Ein neuer Termin übernimmt die gemeinsame Einteilung sofort.
+    func testNewTherapyUsesSharedPlan() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        app.staticTexts["Therapie"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["add"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["add"].firstMatch.tap()
+        let title = app.textFields["title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        title.typeText(" Neu")
+        app.buttons["save"].tap()
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Neu'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Gespräch'")).firstMatch.waitForExistence(timeout: 10))
+        shot("13-neuer-termin")
+        app.buttons["Zeit einteilen"].tap()
+        XCTAssertTrue(app.switches["Für alle Therapien übernehmen"].firstMatch.waitForExistence(timeout: 10))
+        shot("14-neuer-termin-planer")
     }
 }

@@ -203,7 +203,53 @@ extension AppModel {
     }
 
     func startTherapy(_ session: TherapySession) {
-        updateRun(session.id) { $0.run = TherapyRun(segments: $0.segments, duration: $0.durationMinutes, now: .now) }
+        updateRun(session.id) {
+            $0.segments = therapyPlan(for: $0)
+            $0.run = TherapyRun(segments: $0.segments, duration: $0.durationMinutes, now: .now)
+        }
+    }
+
+    /// Gemeinsame Einteilung, angepasst an die Dauer und mit eigenen IDs.
+    private func commonTherapyPlan(minutes: Int) -> [TherapySegment] {
+        let example = TherapyLayout.examples[0]
+        let hasOwn = !settings.therapyPlanSegments.isEmpty
+        return TherapyLayout.fitted(hasOwn ? settings.therapyPlanSegments : example.segments, from: hasOwn ? settings.therapyPlanMinutes : example.durationMinutes, to: minutes)
+            .map { var s = $0; s.id = UUID(); return s }
+    }
+
+    /// Eigene Abschnitte des Termins, sonst die gemeinsame Einteilung.
+    func therapyPlan(for session: TherapySession) -> [TherapySegment] {
+        session.segments.isEmpty ? commonTherapyPlan(minutes: session.durationMinutes) : session.segments
+    }
+
+    /// Falsch, sobald ein Termin eine abweichende, eigene Einteilung hat.
+    func followsTherapyPlan(_ session: TherapySession) -> Bool {
+        session.segments.isEmpty || TherapyLayout.isSamePlan(session.segments, commonTherapyPlan(minutes: session.durationMinutes))
+    }
+
+    /// Sichert die Einteilung eines Termins und überträgt sie auf Wunsch auf alle kommenden Termine ohne eigene Einteilung.
+    func saveTherapyPlan(_ session: TherapySession, forAll: Bool) {
+        guard forAll, !session.segments.isEmpty else { return save(session) }
+        let followers = sessions.filter { s in
+            s.id != session.id && s.run == nil && s.nextDay(from: today, calendar: workCalendar) != nil && followsTherapyPlan(s)
+        }
+        updateSettings {
+            $0.therapyPlanSegments = session.segments
+            $0.therapyPlanMinutes = session.durationMinutes
+        }
+        save([session] + followers.map { var s = $0; s.segments = commonTherapyPlan(minutes: s.durationMinutes); return s })
+    }
+
+    /// Sichert einen Termin; neue übernehmen die gemeinsame Einteilung, geänderte Dauern passen die Abschnitte an.
+    func saveTherapy(_ session: TherapySession) {
+        var s = session
+        if s.segments.isEmpty {
+            s.segments = commonTherapyPlan(minutes: s.durationMinutes)
+        } else if let old = sessions.first(where: { $0.id == s.id }), old.durationMinutes != s.durationMinutes, old.segments == s.segments {
+            s.segments = TherapyLayout.isSamePlan(s.segments, commonTherapyPlan(minutes: old.durationMinutes))
+                ? commonTherapyPlan(minutes: s.durationMinutes) : TherapyLayout.fitted(s.segments, from: old.durationMinutes, to: s.durationMinutes)
+        }
+        save(s)
     }
 
     // MARK: Befehle von außen

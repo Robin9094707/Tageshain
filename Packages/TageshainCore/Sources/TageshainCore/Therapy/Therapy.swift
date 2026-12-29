@@ -131,20 +131,36 @@ public enum TherapyLayout {
         guard !s.isEmpty, duration >= s.count else { return s }
         let weights = s.map { evenly ? 1.0 : Double(max(1, $0.minutes)) }
         let sum = weights.reduce(0, +)
-        let spare = Double(duration - s.count)
-        let exact = weights.map { 1 + spare * $0 / sum }
-        var minutes = exact.map { Int($0) }
+        let exact = weights.map { Double(duration) * $0 / sum }
+        var minutes = exact.map { max(1, Int($0)) }
+        // Rest zuerst an die größten Nachkommastellen; Mindestminuten gehen zulasten der längsten Abschnitte.
         let order = exact.indices.sorted { (exact[$0] - Double(minutes[$0]), -$0) > (exact[$1] - Double(minutes[$1]), -$1) }
         var rest = duration - minutes.reduce(0, +)
         for i in order where rest > 0 {
             minutes[i] += 1
             rest -= 1
         }
+        while rest < 0, let i = minutes.indices.max(by: { minutes[$0] < minutes[$1] }) {
+            minutes[i] -= 1
+            rest += 1
+        }
         return zip(s, minutes).map { segment, value in
             var copy = segment
             copy.minutes = value
             return copy
         }
+    }
+
+    /// Überträgt eine Einteilung auf eine andere Gesamtdauer. Verhältnis und Anteil freier Zeit bleiben gleich.
+    public static func fitted(_ s: [TherapySegment], from old: Int, to new: Int) -> [TherapySegment] {
+        guard old != new, old > 0, !s.isEmpty else { return s }
+        let target = free(s, duration: old) == 0 ? new : Int((Double(total(s) * new) / Double(old)).rounded())
+        return distributed(s, duration: max(s.count, target))
+    }
+
+    /// Gleiche Einteilung, unabhängig von den internen IDs.
+    public static func isSamePlan(_ a: [TherapySegment], _ b: [TherapySegment]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { x, y in var y = y; y.id = x.id; return x == y }
     }
 
     /// Verschiebt die Grenze hinter Abschnitt `index`. Der Nachbar gleicht aus; am Ende ändert sich nur die Dauer.

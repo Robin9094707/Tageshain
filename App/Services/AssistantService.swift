@@ -171,7 +171,7 @@ final class AssistantService {
         case .planTherapy(let count):
             guard model.settings.therapyEnabled, let next = model.nextTherapy() else { return "Es ist kein Therapietermin geplant." }
             var s = next.session
-            if !s.segments.isEmpty { return "Diese Stunde hat bereits Abschnitte. Ich ändere sie nicht – öffne die Therapieplanung, um sie anzupassen." }
+            if !s.segments.isEmpty, !model.followsTherapyPlan(s) { return "Diese Stunde hat bereits Abschnitte. Ich ändere sie nicht – öffne die Therapieplanung, um sie anzupassen." }
             s.segments = TherapyLayout.distributed((0..<count).map {
                 TherapySegment(name: "Abschnitt \($0 + 1)", minutes: 1, colorHex: TherapyLayout.palette[$0 % TherapyLayout.palette.count])
             }, duration: s.durationMinutes, evenly: true)

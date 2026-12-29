@@ -119,6 +119,22 @@ import Testing
         #expect(TherapyLayout.distributed(segments, duration: 2).map(\.minutes) == [10, 40, 10])
     }
 
+    @Test func distributionKeepsProportions() {
+        #expect(TherapyLayout.distributed(segments, duration: 60).map(\.minutes) == [10, 40, 10])
+        #expect(TherapyLayout.distributed(segments, duration: 120).map(\.minutes) == [20, 80, 20])
+        #expect(TherapyLayout.distributed(segments, duration: 30).map(\.minutes) == [5, 20, 5])
+        let uneven = [TherapySegment(minutes: 1), TherapySegment(minutes: 1), TherapySegment(minutes: 100)]
+        #expect(TherapyLayout.distributed(uneven, duration: 10).map(\.minutes) == [1, 1, 8])
+    }
+
+    @Test func planFitsOtherDurations() {
+        #expect(TherapyLayout.fitted(segments, from: 60, to: 90).map(\.minutes) == [15, 60, 15])
+        // 60 von 120 Minuten verplant: Die Hälfte bleibt frei.
+        #expect(TherapyLayout.total(TherapyLayout.fitted(segments, from: 120, to: 60)) == 30)
+        #expect(TherapyLayout.isSamePlan(segments, segments.map { var s = $0; s.id = UUID(); return s }))
+        #expect(!TherapyLayout.isSamePlan(segments, TherapyLayout.movingBoundary(segments, after: 0, to: 12, duration: 60)))
+    }
+
     @Test func boundaryDrag() {
         let moved = TherapyLayout.movingBoundary(segments, after: 0, to: 20, duration: 60)
         #expect(moved.map(\.minutes) == [20, 30, 10])

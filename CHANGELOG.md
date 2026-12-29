@@ -9,7 +9,7 @@ Erste Version für TestFlight.
 - Mehrere Timer und Stoppuhr
 - Tages-, Wochen-, Monats- und Listenplanung, Vorlagen, Müllabfuhr, ICS-Import
 - Routinen ohne Serien und ohne Druck
-- Optionale Therapieplanung mit Zeitkreis, laufender Stunde und Stimmungstagebuch
+- Optionale Therapieplanung mit Zeitkreis, gemeinsamer Zeiteinteilung für alle Termine, laufender Stunde und Stimmungstagebuch
 - Einkaufslisten mit Mehrfacheingabe
 - Ortsregeln, Urlaub, Arbeitstage und Feiertage aller 16 Bundesländer
 - Hain-Assistent, Siri-Kurzbefehle, Widgets, Live-Aktivitäten

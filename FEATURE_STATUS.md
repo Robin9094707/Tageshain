@@ -11,7 +11,7 @@
 | Timer, Stoppuhr | Umgesetzt | Restzeit übersteht Neustarts |
 | Planung | Umgesetzt | Müllabfuhr ohne kommunale Daten, ICS-Import |
 | Routinen | Umgesetzt | |
-| Therapieplanung | Umgesetzt | Abschaltbar, Live-Aktivität mit Einschränkung |
+| Therapieplanung | Umgesetzt | Abschaltbar, Zeiteinteilung gilt auf Wunsch für alle Termine, Live-Aktivität mit Einschränkung |
 | Einkaufslisten | Umgesetzt | |
 | Orte | Umgesetzt | Koordinaten oder aktueller Standort, bewusst ohne Karte |
 | Mitteilungen | Umgesetzt | Höchstens 64 vorgeplant |

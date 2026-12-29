@@ -84,6 +84,35 @@ import Testing
         #expect(model.reminders.count == 1)
     }
 
+    /// Die gemeinsame Einteilung gilt für neue und kommende Termine, eigene und vergangene bleiben unberührt.
+    @Test func therapyPlanIsShared() throws {
+        let store = try RecordStore(url: nil)
+        let model = AppModel(store: store)
+        func session(_ offset: Int, _ minutes: Int = 60) -> TherapySession { var s = TherapySession(); s.day = model.today.adding(offset); s.durationMinutes = minutes; return s }
+        func minutes(_ s: TherapySession) -> [Int] { model.sessions.first { $0.id == s.id }?.segments.map(\.minutes) ?? [] }
+        let first = session(1), long = session(2, 120), past = session(-3)
+        var own = session(4)
+        own.segments = [TherapySegment(name: "Eigenes", minutes: 60)]
+        for s in [first, long, past, own] { model.saveTherapy(s) }
+        #expect(minutes(first) == [10, 40, 10] && minutes(long) == [20, 80, 20])
+
+        var changed = try #require(model.sessions.first { $0.id == first.id })
+        changed.segments = TherapyLayout.movingBoundary(changed.segments, after: 0, to: 15, duration: 60)
+        model.saveTherapyPlan(changed, forAll: true)
+        #expect(minutes(first) == [15, 35, 10] && minutes(long) == [30, 70, 20])
+        #expect(minutes(past) == [10, 40, 10] && minutes(own) == [60])
+        #expect(model.followsTherapyPlan(try #require(model.sessions.first { $0.id == long.id })))
+        #expect(!model.followsTherapyPlan(try #require(model.sessions.first { $0.id == own.id })))
+
+        let new = session(5, 30)
+        AppModel(store: store).saveTherapy(new)
+        #expect(AppModel(store: store).sessions.first { $0.id == new.id }?.segments.map(\.minutes) == [8, 17, 5])
+
+        changed.segments = TherapyLayout.movingBoundary(changed.segments, after: 0, to: 5, duration: 60)
+        model.saveTherapyPlan(changed, forAll: false)
+        #expect(minutes(first) == [5, 45, 10] && minutes(long) == [30, 70, 20])
+    }
+
     @Test func bundledSoundsExist() {
         for name in ["Morgenlicht", "Waldglocke"] { #expect(Bundle.main.url(forResource: name, withExtension: "caf") != nil) }
     }
