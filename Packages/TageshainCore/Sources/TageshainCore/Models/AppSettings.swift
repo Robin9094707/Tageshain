@@ -1,0 +1,123 @@
+import Foundation
+
+public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable {
+    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .progress: "Mein Tag"
+        case .quickActions: "Schnellaktionen"
+        case .nextAlarm: "Nächster Wecker"
+        case .nextEvent: "Termine"
+        case .reminders: "Offene Aufgaben"
+        case .timers: "Aktive Timer"
+        case .routines: "Routinen"
+        case .shopping: "Einkaufslisten"
+        case .vacation: "Urlaub"
+        case .therapy: "Nächste Therapie"
+        }
+    }
+    public var symbol: String {
+        switch self {
+        case .progress: "circle.dotted.circle"
+        case .quickActions: "bolt.fill"
+        case .nextAlarm: "alarm.fill"
+        case .nextEvent: "calendar"
+        case .reminders: "checklist"
+        case .timers: "timer"
+        case .routines: "sparkles"
+        case .shopping: "cart.fill"
+        case .vacation: "beach.umbrella.fill"
+        case .therapy: "person.2.fill"
+        }
+    }
+}
+
+public struct AppearanceSettings: Codable, Hashable, Sendable {
+    public enum Scheme: String, Codable, CaseIterable, Sendable {
+        case system, light, dark
+        public var title: String { ["System", "Hell", "Dunkel"][Self.allCases.firstIndex(of: self)!] }
+    }
+    public enum Theme: String, Codable, CaseIterable, Sendable {
+        case original, morningDew, evening, sunrise, midnight, minimal, custom
+        public var title: String {
+            switch self {
+            case .original: "Tageshain Original"
+            case .morningDew: "Morgentau"
+            case .evening: "Abendruhe"
+            case .sunrise: "Sonnenaufgang"
+            case .midnight: "Mitternacht"
+            case .minimal: "Minimalistisch"
+            case .custom: "Individuell"
+            }
+        }
+    }
+    public enum Glass: String, Codable, CaseIterable, Sendable {
+        case regular, clear
+        public var title: String { self == .regular ? "Regulär" : "Klar" }
+    }
+    public enum Density: String, Codable, CaseIterable, Sendable {
+        case compact, spacious
+        public var title: String { self == .compact ? "Kompakt" : "Großzügig" }
+    }
+
+    public var scheme: Scheme = .system
+    public var theme: Theme = .original
+    public var glass: Glass = .regular
+    public var density: Density = .spacious
+    public var accentHex = "#3E7D5A"
+    public var backgroundHex = "#DCE9DF"
+    /// Leer = Systemfarbe für Karten.
+    public var cardHex = ""
+    public var usesGradient = true
+    public var haptics = true
+    public var animations = true
+    public init() {}
+}
+
+/// Alle Einstellungen als ein Datensatz mit fester ID.
+public struct AppSettings: Record {
+    public static let kind = RecordKind.settings
+    public static let fixedID = UUID(uuidString: "7A6E0000-0000-4000-8000-000000000001")!
+
+    public var id = AppSettings.fixedID
+    public var hasOnboarded = false
+    public var nickname = ""
+    public var birthday: Day?
+    public var startTab = "today"
+    public var appearance = AppearanceSettings()
+    public var dashboard: [DashboardCard] = [.progress, .quickActions, .nextAlarm, .nextEvent, .reminders, .timers, .routines, .shopping, .vacation]
+    public var work = WorkSettings()
+
+    // Optionale Module
+    public var therapyEnabled = false
+    public var therapyIntroSeen = false
+    public var householdEnabled = true
+    public var assistantEnabled = true
+    public var moodEnabled = false
+    public var easterEggs = true
+    public var natureMode = false
+
+    // Datenschutz
+    public var locksTherapy = false
+    public var locksApp = false
+    public var hidesInSwitcher = true
+    public var discreetTherapy = true
+    public var includesInBackup = false
+    public var siriEnabled = true
+    public var spotlightEnabled = false
+    public var widgetsShowTitles = true
+
+    // Verhalten
+    public var notificationPreferences: [String: NotificationPreference] = [:]
+    public var showsBadge = false
+    public var allDayTime = TimeOfDay(9)
+    public var snoozeMinutes = 15
+    public var plannerBuffer = 0
+    public var reminderSort: ReminderGrouping.Sort = .due
+    public var keepsAlarmHistory = false
+    public var keepsTimerHistory = false
+    public var stopwatch = Stopwatch()
+
+    public init() {}
+}

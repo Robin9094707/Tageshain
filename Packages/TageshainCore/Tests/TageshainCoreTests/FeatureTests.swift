@@ -1,0 +1,361 @@
+import Foundation
+import Testing
+@testable import TageshainCore
+
+@Suite struct ReminderTests {
+    let now = at(Day(2026, 12, 29), 12)
+
+    @Test func completionAdvancesSeries() {
+        var r = Reminder(title: "Blumen", dueDay: Day(2026, 12, 29), dueTime: TimeOfDay(9), recurrence: RecurrenceRule(.weekly, interval: 2))
+        #expect(r.isOverdue(now: now, timeZone: berlin))
+        r.complete(now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(!r.isCompleted)
+        #expect(r.dueDay == Day(2027, 1, 12))
+        #expect(r.completedDays == [Day(2026, 12, 29)])
+    }
+
+    @Test func lateCompletionSkipsMissedDates() {
+        var r = Reminder(title: "Täglich", dueDay: Day(2026, 12, 20), recurrence: RecurrenceRule(.daily))
+        r.complete(now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(r.dueDay == Day(2026, 12, 29))
+    }
+
+    @Test func singleCompletionAndReopen() {
+        var r = Reminder(title: "Einmal", dueDay: Day(2026, 12, 29))
+        r.complete(now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(r.isCompleted)
+        r.reopen()
+        #expect(r.isActive)
+    }
+
+    @Test func groupingSearchAndTomorrow() {
+        var r = Reminder(title: "Müll", dueDay: Day(2026, 12, 29))
+        #expect(ReminderGrouping.section(r, now: now, timeZone: berlin) == .today)
+        r.moveToTomorrow(now: now, timeZone: berlin)
+        #expect(ReminderGrouping.section(r, now: now, timeZone: berlin) == .tomorrow)
+        #expect(ReminderGrouping.section(Reminder(title: "x"), now: now, timeZone: berlin) == .undated)
+        #expect(ReminderGrouping.matches(r, query: "mull"))
+        #expect(!ReminderGrouping.matches(r, query: "Papier"))
+    }
+}
+
+@Suite struct NotificationTests {
+    let now = at(Day(2026, 12, 29), 12)
+
+    @Test func noDuplicatesAndCleanRemoval() {
+        var r = Reminder(title: "A", dueDay: Day(2026, 12, 30), dueTime: TimeOfDay(9))
+        r.leadMinutes = [0, 0, 60]
+        var input = NotificationInput()
+        input.reminders = [r]
+        let plan = NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(plan.count == 2)
+        #expect(Set(plan.map(\.id)).count == 2)
+        input.reminders[0].trashedAt = now
+        #expect(NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin).isEmpty)
+    }
+
+    @Test func respectsLimitAndOrder() {
+        var input = NotificationInput()
+        input.reminders = (0..<5).map { Reminder(title: "R\($0)", dueDay: Day(2026, 12, 30), dueTime: TimeOfDay(9 + $0), recurrence: RecurrenceRule(.daily)) }
+        let plan = NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(plan.count == 64)
+        #expect(plan.map(\.fireDate) == plan.map(\.fireDate).sorted())
+    }
+
+    @Test func preferencesSnoozeAndEveningBefore() {
+        var input = NotificationInput()
+        var waste = PlannerEvent(title: "Biomüll", day: Day(2026, 12, 31), start: TimeOfDay(6), duration: 15, style: .household)
+        waste.isAllDay = true
+        waste.eveningBefore = true
+        input.events = [waste]
+        var r = Reminder(title: "S", dueDay: Day(2026, 12, 30))
+        r.snoozedUntil = now.addingTimeInterval(900)
+        input.reminders = [r]
+        let plan = NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(plan.map(\.fireDate) == [now.addingTimeInterval(900), at(Day(2026, 12, 30), 19)])
+        var off = NotificationPreference()
+        off.isEnabled = false
+        input.preferences = ["household": off, "reminder": off]
+        #expect(NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin).isEmpty)
+    }
+
+    @Test func therapyStaysDiscreet() {
+        var t = TherapySession()
+        t.title = "Geheimer Titel"
+        t.day = Day(2026, 12, 30)
+        t.leadMinutes = [60]
+        var segment = TherapySegment(name: "Privates Thema", minutes: 10)
+        segment.signal = .quiet
+        t.segments = [segment]
+        t.run = TherapyRun(segments: t.segments, duration: 20, now: now)
+        var input = NotificationInput()
+        input.therapy = [t]
+        let plan = NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin)
+        #expect(plan.count == 2)
+        #expect(plan.allSatisfy { !($0.title + $0.body).contains("Geheim") && !($0.title + $0.body).contains("Privat") })
+        #expect(plan[0].playsSound == false)
+        // Pausiert: keine Abschnittssignale.
+        input.therapy[0].run?.pause(now: now)
+        #expect(NotificationPlanner.plan(input, now: now, calendar: WorkCalendar(), timeZone: berlin).count == 1)
+    }
+}
+
+@Suite struct TherapyTests {
+    let start = at(Day(2026, 12, 29), 17)
+    var segments: [TherapySegment] { TherapyLayout.examples[0].segments }
+    func after(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
+
+    @Test func distributionNeverLosesSegments() {
+        #expect(TherapyLayout.free(segments, duration: 60) == 0)
+        #expect(TherapyLayout.free(segments, duration: 50) == -10)
+        for duration in [3, 45, 61, 120] {
+            let d = TherapyLayout.distributed(segments, duration: duration)
+            #expect(TherapyLayout.total(d) == duration)
+            #expect(d.map(\.id) == segments.map(\.id) || d.count == 3)
+            #expect(d.allSatisfy { $0.minutes >= 1 })
+        }
+        let even = TherapyLayout.distributed(segments, duration: 60, evenly: true)
+        #expect(even.map(\.minutes) == [20, 20, 20])
+        #expect(TherapyLayout.distributed(segments, duration: 2).map(\.minutes) == [10, 40, 10])
+    }
+
+    @Test func boundaryDrag() {
+        let moved = TherapyLayout.movingBoundary(segments, after: 0, to: 20, duration: 60)
+        #expect(moved.map(\.minutes) == [20, 30, 10])
+        #expect(TherapyLayout.movingBoundary(segments, after: 0, to: 99, duration: 60).map(\.minutes) == [49, 1, 10])
+        #expect(TherapyLayout.movingBoundary(segments, after: 2, to: 55, duration: 60).map(\.minutes) == [10, 40, 5])
+    }
+
+    @Test func runPauseAndResume() throws {
+        var run = try #require(TherapyRun(segments: segments, duration: 60, now: start))
+        #expect(run.position(now: after(15)).index == 1)
+        run.pause(now: after(15))
+        #expect(run.position(now: after(40)).totalRemaining == 45 * 60)
+        #expect(run.upcomingBoundaries(now: after(40)).isEmpty)
+        run.resume(now: after(40))
+        #expect(run.endDate(now: after(40)) == after(85))
+        #expect(run.upcomingBoundaries(now: after(40)).map(\.date) == [after(75), after(85)])
+        #expect(run.isFinished(now: after(85)))
+    }
+
+    @Test func runAdjustments() throws {
+        var run = try #require(TherapyRun(segments: segments, duration: 60, now: start))
+        run.skip(now: after(4))
+        #expect(run.position(now: after(4)).index == 1)
+        #expect(run.endDate(now: after(4)) == after(54))
+        run.adjust(minutes: 5, now: after(10))
+        #expect(run.endDate(now: after(10)) == after(59))
+        run.adjust(minutes: -500, now: after(10))
+        #expect(run.position(now: after(10)).segmentRemaining == 1)
+        run.back(now: after(10))
+        let p = run.position(now: after(10))
+        #expect(p.index == 0 && p.segmentRemaining == 600)
+        #expect(p.totalRemaining == 3600)
+    }
+
+    @Test func freeTimeBecomesSegment() throws {
+        let run = try #require(TherapyRun(segments: segments, duration: 75, now: start))
+        #expect(run.segments.last?.name == "Freie Zeit")
+        #expect(run.total == 75 * 60)
+        #expect(TherapyRun(segments: [], duration: 0, now: start) == nil)
+        // Überbuchte Pläne laufen ungekürzt.
+        #expect(try #require(TherapyRun(segments: segments, duration: 30, now: start)).total == 3600)
+    }
+}
+
+@Suite struct TimerTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func survivesRestart() throws {
+        var t = TimerItem(name: "Tee", duration: 300)
+        t.start(now: now)
+        let data = try TolerantCodec.encode(t)
+        var restored = try TolerantCodec.decode(TimerItem.self, from: data)
+        #expect(abs(restored.remaining(now: now.addingTimeInterval(100)) - 200) < 0.001)
+        #expect(!restored.settle(now: now.addingTimeInterval(299)))
+        #expect(restored.settle(now: now.addingTimeInterval(500)))
+        #expect(restored.phase == .finished)
+    }
+
+    @Test func pauseResumeAdd() {
+        var t = TimerItem(name: "Tee", duration: 300)
+        t.start(now: now)
+        t.pause(now: now.addingTimeInterval(100))
+        #expect(t.remaining(now: now.addingTimeInterval(9999)) == 200)
+        t.add(60, now: now)
+        t.resume(now: now.addingTimeInterval(1000))
+        #expect(t.endDate == now.addingTimeInterval(1260))
+        t.reset()
+        #expect(t.remaining(now: now) == 300)
+    }
+
+    @Test func stopwatchLaps() {
+        var s = Stopwatch()
+        s.start(now: now)
+        s.lap(now: now.addingTimeInterval(10))
+        s.lap(now: now.addingTimeInterval(25))
+        s.stop(now: now.addingTimeInterval(30))
+        #expect(s.lapDurations == [10, 15])
+        s.start(now: now.addingTimeInterval(100))
+        #expect(s.elapsed(now: now.addingTimeInterval(105)) == 35)
+    }
+}
+
+@Suite struct PlannerTests {
+    let day = Day(2026, 12, 29)
+
+    @Test func conflictsSlotsColumns() {
+        let a = PlannerEvent(title: "A", day: day, start: TimeOfDay(9), duration: 60)
+        let b = PlannerEvent(title: "B", day: day, start: TimeOfDay(9, 30), duration: 60)
+        let c = PlannerEvent(title: "C", day: day, start: TimeOfDay(10, 30), duration: 30)
+        #expect(PlannerLogic.conflicts([a, b, c]) == [a.id, b.id])
+        #expect(PlannerLogic.conflicts([b, c], buffer: 10) == [b.id, c.id])
+        #expect(PlannerLogic.freeSlots([a, b, c], from: 480, to: 720).map(\.text) == ["08:00–09:00", "11:00–12:00"])
+        let columns = PlannerLogic.columns([a, b, c])
+        #expect(columns[a.id]?.count == 2)
+        #expect(columns[c.id]?.count == 1)
+    }
+
+    @Test func templatesAndDuplication() {
+        var weekly = PlannerEvent(title: "Sport", day: day, start: TimeOfDay(18), duration: 60)
+        weekly.recurrence = RecurrenceRule(.weekly)
+        let copies = PlannerLogic.duplicate(day: day.adding(7), to: day.adding(8), events: [weekly], calendar: WorkCalendar())
+        #expect(copies.count == 1)
+        #expect(copies[0].id != weekly.id && !copies[0].recurrence.repeats)
+        let t = DayTemplate.make(name: "Woche", isWeek: true, from: day.startOfWeek, events: [weekly], calendar: WorkCalendar())
+        #expect(t.instantiate(from: Day(2027, 2, 1)).map(\.day) == [Day(2027, 2, 2)])
+        let (series, single) = weekly.detachingOccurrence(on: day.adding(7))
+        #expect(!series.occurs(on: day.adding(7), calendar: WorkCalendar()))
+        #expect(single.occurs(on: day.adding(7), calendar: WorkCalendar()))
+    }
+
+    @Test func routineSuspension() {
+        var r = Routine.suggestions[0]
+        r.startDay = day
+        r.pausesOnVacation = true
+        let c = WorkCalendar(settings: WorkSettings(), vacations: [Vacation(title: "U", start: day.adding(1), end: day.adding(2))])
+        #expect(r.isDue(on: day, calendar: c))
+        #expect(!r.isDue(on: day.adding(1), calendar: c))
+        #expect(r.isDue(on: day.adding(3), calendar: c))
+        r.suspendedUntil = day.adding(3)
+        #expect(!r.isDue(on: day.adding(3), calendar: c))
+    }
+}
+
+@Suite struct ShoppingTests {
+    @Test func parsesMultipleItems() {
+        let items = ShoppingParser.parse("Milch, Brot, 2 Äpfel und 6 Eier")
+        #expect(items.map(\.name) == ["Milch", "Brot", "Äpfel", "Eier"])
+        #expect(items.map(\.quantity) == [1, 1, 2, 6])
+        #expect(items.map(\.category) == [.chilled, .bakery, .produce, .chilled])
+        let more = ShoppingParser.parse("1,5 kg Kartoffeln; 500g Mehl\n- 3 Flaschen Wasser, zwei Gurken")
+        #expect(more.map(\.quantityText) == ["1,5 kg", "500 g", "3 Flaschen", "2 ×"])
+        #expect(ShoppingParser.parse(" , ;").isEmpty)
+        #expect(ShoppingParser.category(for: "Steak") == .other)
+        #expect(ShoppingParser.category(for: "Kräutertee") == .drinks)
+    }
+
+    @Test func totalsAndExport() {
+        var list = ShoppingList(name: "Test")
+        list.items = ShoppingParser.parse("Milch, Brot")
+        list.items[0].estimatedCents = 129
+        list.items[0].isDone = true
+        list.items[1].estimatedCents = 299
+        list.items[1].name = "=SUMME(A1)"
+        #expect(list.estimatedTotal == 428)
+        #expect(list.spentTotal == 129)
+        #expect(list.progress == 0.5)
+        #expect(list.exportCSV.contains("\"'=SUMME(A1)\""))
+        #expect(list.exportText.hasPrefix("Test\n[x] Milch"))
+    }
+}
+
+@Suite struct LocationTests {
+    @Test func filtersAndCooldown() {
+        var rule = LocationRule()
+        rule.usesTimeWindow = true
+        rule.windowStart = TimeOfDay(22)
+        rule.windowEnd = TimeOfDay(2)
+        rule.weekdays = [2]
+        // Mittwoch 01:00 zählt noch zum Dienstagsfenster.
+        #expect(rule.shouldTrigger(event: .enter, now: at(Day(2026, 12, 30), 1), timeZone: berlin))
+        #expect(!rule.shouldTrigger(event: .enter, now: at(Day(2026, 12, 30), 23), timeZone: berlin))
+        #expect(!rule.shouldTrigger(event: .exit, now: at(Day(2026, 12, 30), 1), timeZone: berlin))
+        rule.lastTriggered = at(Day(2026, 12, 30), 0, 50)
+        #expect(!rule.shouldTrigger(event: .enter, now: at(Day(2026, 12, 30), 1), timeZone: berlin))
+        rule.repeats = false
+        rule.lastTriggered = at(Day(2026, 1, 1), 0)
+        #expect(!rule.shouldTrigger(event: .enter, now: at(Day(2026, 12, 30), 1), timeZone: berlin))
+    }
+
+    @Test func selectsAtMostTwentyByPriority() {
+        var place = Place()
+        place.latitude = 50
+        place.longitude = 7
+        let rules = (0..<30).map { i in
+            var r = LocationRule()
+            r.placeID = place.id
+            r.priority = i == 29 ? .high : .low
+            return r
+        }
+        let chosen = RegionPriority.select(rules, places: [place])
+        #expect(chosen.count == 20)
+        #expect(chosen.first?.id == rules[29].id)
+        #expect(RegionPriority.select(rules, places: [Place()]).isEmpty)
+    }
+}
+
+@Suite struct AssistantTests {
+    let now = at(Day(2026, 12, 29), 12)
+    func parse(_ s: String) -> AssistantIntent { GermanCommandParser.parse(s, now: now, timeZone: berlin) }
+
+    @Test func queries() {
+        #expect(parse("Was steht heute noch an?") == .query(.today))
+        #expect(parse("Welche Erinnerungen habe ich morgen?") == .query(.day(Day(2026, 12, 30))))
+        #expect(parse("Wann klingelt mein nächster Wecker?") == .query(.nextAlarm))
+        #expect(parse("Wann habe ich meine nächste Therapie?") == .query(.nextTherapy))
+        #expect(parse("Welche freien Zeitfenster habe ich heute?") == .query(.freeSlots(Day(2026, 12, 29))))
+        #expect(parse("Bla bla") == .unknown)
+    }
+
+    @Test func reminders() {
+        #expect(parse("Erinnere mich morgen um 18 Uhr daran, Blumen zu gießen")
+            == .action(.createReminder(title: "Blumen zu gießen", day: Day(2026, 12, 30), time: TimeOfDay(18))))
+        #expect(parse("Erstelle morgen um 18 Uhr eine Erinnerung")
+            == .action(.createReminder(title: "Erinnerung", day: Day(2026, 12, 30), time: TimeOfDay(18))))
+    }
+
+    @Test func alarms() throws {
+        guard case .action(.createAlarm(let a)) = parse("Stelle montags bis freitags um 6 Uhr einen Wecker, außer an Feiertagen.") else {
+            Issue.record("kein Wecker erkannt")
+            return
+        }
+        #expect(a.schedule == .workweek && a.time == TimeOfDay(6) && a.skipsHolidays && !a.pausesOnVacation)
+        guard case .action(.createAlarm(let b)) = parse("Weck mich um halb 7") else {
+            Issue.record("kein Wecker erkannt")
+            return
+        }
+        #expect(b.time == TimeOfDay(6, 30) && b.onceDay == Day(2026, 12, 30))
+    }
+
+    @Test func otherActions() {
+        #expect(parse("Starte einen 20-Minuten-Timer") == .action(.startTimer(name: "Timer", minutes: 20)))
+        #expect(parse("Timer für eine Stunde und 15 Minuten") == .action(.startTimer(name: "Timer", minutes: 75)))
+        guard case .action(.addShopping(let items)) = parse("Erstelle eine Einkaufsliste mit Brot, Milch und Eiern.") else {
+            Issue.record("keine Artikel erkannt")
+            return
+        }
+        #expect(items.map(\.name) == ["Brot", "Milch", "Eiern"])
+        guard case .action(.addShopping(let one)) = parse("Setze Hafermilch auf die Einkaufsliste") else {
+            Issue.record("kein Artikel erkannt")
+            return
+        }
+        #expect(one.map(\.name) == ["Hafermilch"])
+        #expect(parse("Plane meine nächste Therapiestunde in drei Abschnitte") == .action(.planTherapy(segments: 3)))
+        guard case .action(.createRoutine(let r)) = parse("Plane mir eine Morgenroutine") else {
+            Issue.record("keine Routine erkannt")
+            return
+        }
+        #expect(r.name == "Morgenroutine")
+    }
+}

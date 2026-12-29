@@ -1,0 +1,12 @@
+{
+  "format": "tageshain-backup", "version": 1, "appVersion": "1.0.0", "createdAt": "2026-12-29T12:00:00Z",
+  "records": [
+    {"kind": "reminder", "id": "11111111-1111-4111-8111-111111111111", "data": {"id": "11111111-1111-4111-8111-111111111111", "title": "Synthetische Aufgabe", "dueDay": "2026-12-30", "dueTime": 1080}},
+    {"kind": "alarm", "id": "22222222-2222-4222-8222-222222222222", "data": {"id": "22222222-2222-4222-8222-222222222222", "name": "Arbeit", "time": 360, "schedule": "workweek", "skipsHolidays": true}},
+    {"kind": "therapySession", "id": "33333333-3333-4333-8333-333333333333", "data": {"id": "33333333-3333-4333-8333-333333333333", "day": "2027-01-05", "durationMinutes": 60, "segments": [{"id": "33333333-3333-4333-8333-333333333334", "name": "Ankommen", "minutes": 10, "colorHex": "#3E7D5A", "symbol": "leaf.fill", "notes": "", "signal": "none"}]}},
+    {"kind": "shoppingList", "id": "44444444-4444-4444-8444-444444444444", "data": {"id": "44444444-4444-4444-8444-444444444444", "name": "Einkauf"}},
+    {"kind": "vacation", "id": "55555555-5555-4555-8555-555555555555", "data": {"id": "55555555-5555-4555-8555-555555555555", "title": "Winterurlaub", "startDay": "2027-01-04", "endDay": "2027-01-10"}},
+    {"kind": "settings", "id": "7A6E0000-0000-4000-8000-000000000001", "data": {"id": "7A6E0000-0000-4000-8000-000000000001", "appearance": {"theme": "evening"}, "work": {"state": "by"}}},
+    {"kind": "kuenftigeArt", "id": "66666666-6666-4666-8666-666666666666", "data": {"beliebig": true}}
+  ]
+}
