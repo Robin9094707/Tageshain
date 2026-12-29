@@ -45,10 +45,11 @@ Stand 29.12.2026, Version 1.1.0, geprüft auf dem Mac des Eigentümers mit Xcode
 | Kernlogik-Tests | 89 von 89 bestanden |
 | Simulator-Build | erfolgreich |
 | App-Tests | 20 von 20 bestanden |
-| Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt |
+| Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt. `testNotificationTap` schlug dabei einmal unter hoher Last auf einem neuen Simulator fehl (Mitteilung erschien nicht) und bestand allein wiederholt |
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
 | Release-Archiv | für 1.1.0 am 29.12.2026 erfolgreich gebaut (Xcode 27.3, ohne echte Signatur), Inhalt und Berechtigungen geprüft |
-| Signierung für TestFlight, Upload | noch nicht ausgeführt |
+| Signierung für TestFlight | auf dem Mac des Eigentümers erfolgreich, App-Gruppe in App und Widgets enthalten |
+| Upload zu TestFlight | zwei Versuche am 29.12.2026 vom eigenen Mac gescheitert: Das in Xcode angemeldete Konto hat keinen Zugang zu App Store Connect („providerId“ fehlt). Es ist nichts bei Apple angekommen |
 | Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |
 
 ## Nächste Schritte
