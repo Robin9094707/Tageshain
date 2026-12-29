@@ -26,3 +26,46 @@ jobs:
           persist-credentials: false
       - name: Unit Tests der Kernlogik
         run: swift test --package-path Packages/TageshainCore
+
+  app:
+    name: App (iOS-Simulator)
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEST: platform=iOS Simulator,name=iPhone 17
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - run: Scripts/install_xcodegen.sh
+      - run: xcodegen generate
+      - name: Kompilieren
+        run: |
+          set -o pipefail
+          mkdir -p out
+          xcodebuild build-for-testing -project Tageshain.xcodeproj -scheme Tageshain -destination "$DEST" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > out/build.log 2>&1 || {
+              grep -E "error:|fatal|BUILD FAILED" out/build.log | sort -u | head -120; tail -5 out/build.log; exit 1; }
+          grep -E "warning:" out/build.log | grep -v "appintents" | sort -u | head -60 || true
+      - name: Unit Tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Tageshain.xcodeproj -scheme Tageshain -destination "$DEST" \
+            -derivedDataPath build -only-testing:TageshainTests -resultBundlePath out/Unit.xcresult 2>&1 | tee out/unit.log | grep -E "error:|✘|✔ Test run|TEST|failed|recorded an issue" 
+      - name: Oberflächentests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Tageshain.xcodeproj -scheme Tageshain -destination "$DEST" \
+            -derivedDataPath build -only-testing:TageshainUITests -resultBundlePath out/UI.xcresult 2>&1 | tee out/ui.log | grep -E "error:|Test Case|TEST|Executed"
+      - name: Screenshots ablegen
+        if: ${{ !cancelled() }}
+        run: |
+          [ -d out/UI.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path out/UI.xcresult --output-path out/screenshots || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: Testergebnisse
+          path: out
+          retention-days: 14
