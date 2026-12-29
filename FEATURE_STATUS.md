@@ -50,7 +50,7 @@ Stand 29.12.2026, Version 1.1.0, geprüft auf dem Mac des Eigentümers mit Xcode
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
 | Release-Archiv | für 1.1.0 am 29.12.2026 erfolgreich gebaut (Xcode 27.3, ohne echte Signatur), Inhalt und Berechtigungen geprüft |
 | Signierung für TestFlight | auf dem Mac des Eigentümers erfolgreich, App-Gruppe in App und Widgets enthalten |
-| Upload zu TestFlight | 1.0.0 (1) und 1.1.0 (2) am 29.12.2026 vom Mac des Eigentümers hochgeladen und von Apple verarbeitet. Bei 1.1.0 fehlt noch die Angabe zur Export-Compliance durch den Eigentümer, vorher ist sie nicht installierbar. 1.0.0 wartet für die öffentliche Gruppe auf Apples Beta-Prüfung |
+| Upload zu TestFlight | 1.0.0 (1), 1.1.0 (2) und 1.1.0 (3, nur iPhone) am 29.12.2026 vom Mac des Eigentümers hochgeladen und von Apple verarbeitet. Bei Build 3 fehlt noch die Angabe zur Export-Compliance durch den Eigentümer. 1.0.0 wartet für die öffentliche Gruppe auf Apples Beta-Prüfung |
 | Echtes iPhone | frühere Fassung installiert und gestartet, Funktionen noch nicht geprüft |
 
 ## Nächste Schritte
