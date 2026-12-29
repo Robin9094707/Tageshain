@@ -7,12 +7,13 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Texte, Bilder, Prüfnotizen als Entwurf | Claude | erledigt |
 | Texte und Bilder freigeben | Eigentümer | erledigt am 29.12.2026 |
 | Texte, Kategorien und Bilder als Entwurf in App Store Connect | Claude | erledigt, Freigabe nach der Prüfung von Hand |
-| Copyright-Zeile (Jahr und Name) | Eigentümer | offen |
-| Preis und Länder prüfen | Eigentümer | offen |
+| Copyright-Zeile | Claude, nach Bestätigung | erledigt |
+| Preis und Länder | Claude, nach Bestätigung | erledigt: kostenlos; Deutschland, Österreich, Schweiz; neue Länder nicht automatisch |
 | Name und Kontakt für Datenschutz- und Hilfeseite | Eigentümer | erledigt |
 | Beide Seiten öffentlich stellen | Claude, nach Zustimmung | erledigt am 29.12.2026: Ordner `docs`, https://robin9094707.github.io/Tageshain/, bei Apple eingetragen |
 | EU-Händlerstatus angeben (App Store Connect → Business) | Eigentümer | offen |
-| Altersfreigabe und Datenschutzangaben bestätigen | Eigentümer, mit Erklärung | offen |
+| Altersfreigabe | Claude, nach Bestätigung | erledigt: 4+, Gesundheits- oder Wellnessthemen ja, sonst nein |
+| Datenschutzangaben in App Store Connect | Eigentümer | offen |
 | Prüfkontakt (Name, Telefon, E-Mail) in App Store Connect | Eigentümer | offen |
 | Checkliste in `TESTING.md` auf dem iPhone | Eigentümer | offen |
 | Neuer Build nur für iPhone zu TestFlight | Claude, nach Zuruf | offen |
