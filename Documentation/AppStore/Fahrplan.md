@@ -13,7 +13,7 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Beide Seiten öffentlich stellen | Claude, nach Zustimmung | erledigt am 29.12.2026: Ordner `docs`, https://robin9094707.github.io/Tageshain/, bei Apple eingetragen |
 | EU-Händlerstatus angeben (App Store Connect → Business) | Eigentümer | laut Eigentümer erledigt, per Schnittstelle nicht prüfbar |
 | Altersfreigabe | Claude, nach Bestätigung | erledigt: 4+, Gesundheits- oder Wellnessthemen ja, sonst nein |
-| Datenschutzangaben in App Store Connect | Eigentümer | laut Eigentümer erledigt, per Schnittstelle nicht prüfbar |
+| Datenschutzangaben in App Store Connect | Eigentümer | **offen:** Einreichung am 29.12.2026 von Apple abgelehnt, weil die Angaben nicht veröffentlicht sind (einziger gemeldeter Grund); nur auf der Webseite möglich |
 | Prüfkontakt in App Store Connect | Claude, nach Bestätigung | erledigt |
 | Test von Build 3 auf dem iPhone | Eigentümer | erledigt am 29.12.2026, laut Eigentümer funktioniert alles; nicht jeder Punkt aus `TESTING.md` einzeln bestätigt |
 | Neuer Build nur für iPhone zu TestFlight | Claude, nach Zuruf | erledigt: 1.1.0 (3), verarbeitet |
