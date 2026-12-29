@@ -11,6 +11,8 @@
 - Abendblick: Offenes auf morgen schieben, den nächsten Tag ansehen und bei Bedarf einen passenden Wecker stellen
 - Begrüßung beim Kaltstart (abschaltbar), sanftere Bewegungen, Karten mit feiner Lichtkante, „Mehr“ mit Kacheln
 - Bilder in Widgets werden auf die nötige Größe gerechnet, damit iOS sie nicht verwirft
+- Nach Build 2: Einfacher Modus zeigt bei laufenden Terminen „Jetzt“ statt „Als Nächstes“, das Datum liegt frei über der Landschaft
+- Nach Build 2: vorerst nur für iPhone; auf dem iPad läuft die App in der iPhone-Darstellung
 
 ## [1.0.0] – noch nicht veröffentlicht
 Erste Version für TestFlight.

@@ -521,4 +521,37 @@ final class TageshainUITests: XCTestCase {
         app.buttons["add"].firstMatch.tap()
         XCTAssertTrue(app.buttons["add-reminder"].waitForExistence(timeout: 10))
     }
+
+    /// Bilder für den App Store. Läuft nur auf Wunsch: TEST_RUNNER_STORE_TZ=<Zeitzone, in der gerade Vormittag ist>.
+    func testStoreScreenshots() throws {
+        guard let zone = ProcessInfo.processInfo.environment["STORE_TZ"] else { throw XCTSkip("Nur für neue Store-Bilder") }
+        func open(_ arguments: String...) -> XCUIApplication {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uitest", "-demo", "-store"] + arguments
+            app.launchEnvironment["TZ"] = zone
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 20))
+            return app
+        }
+        let app = open()
+        shot("s1-heute")
+        app.buttons["add"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["add-therapy"].waitForExistence(timeout: 10)); shot("s2-plus")
+        app.buttons["close-add"].tap()
+        XCTAssertTrue(app.buttons["add-therapy"].waitForNonExistence(timeout: 5))
+        tab(app, "Planung"); shot("s3-planung")
+        tab(app, "Wecker")
+        shot("s4-wecker")
+        tab(app, "Listen"); app.buttons["Einkauf"].firstMatch.tap()
+        app.staticTexts["Wocheneinkauf"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Brot"].firstMatch.waitForExistence(timeout: 10)); shot("s5-einkauf")
+        app.navigationBars.buttons.firstMatch.tap()
+        tab(app, "Mehr"); shot("s6-mehr")
+        app.staticTexts["Losgehen"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Zahnarzt"].waitForExistence(timeout: 10))
+        app.staticTexts["Zahnarzt"].tap()
+        XCTAssertTrue(app.buttons["Bearbeiten"].firstMatch.waitForExistence(timeout: 10)); shot("s7-losgehen")
+        app.terminate()
+        _ = open("-simple"); shot("s8-einfach")
+    }
 }

@@ -12,7 +12,7 @@ enum DemoData {
             $0.hasOnboarded = true
             $0.therapyEnabled = true
             $0.therapyIntroSeen = true
-            $0.dashboard = DashboardCard.allCases
+            $0.dashboard = ProcessInfo.processInfo.arguments.contains("-store") ? AppSettings.standardDashboard : DashboardCard.allCases
             $0.simpleMode = ProcessInfo.processInfo.arguments.contains("-simple")
         }
         var paper = Reminder(title: "Unterlagen abgeben", dueDay: today, dueTime: TimeOfDay(23, 30))
@@ -107,8 +107,10 @@ enum DemoData {
         book.lentDay = today.adding(-9)
         model.save([StoredThing(title: "Reisepass", place: "Schreibtisch, oberste Schublade", symbol: "book.closed.fill"), book])
         // Erledigtes aus dieser und der letzten Woche für den Hain.
-        model.save([0, 0, 1, 1, 1, 3, 3, 4, 6].map { offset in
-            var r = Reminder(title: "Erledigt \(offset)")
+        let finished = ["Altglas wegbringen", "Paket abholen", "Rechnung bezahlen", "Fenster putzen", "Blumen umtopfen", "Bücher zurückgeben", "Batterien kaufen", "Termin vereinbaren", "Keller aufräumen"]
+        model.save(zip([0, 0, 1, 1, 1, 3, 3, 4, 6], finished).map { offset, title in
+            var r = Reminder(title: title)
+            r.isCompleted = true
             r.completedAt = today.adding(-offset - 1).date(at: TimeOfDay(12))
             r.completedDays = [today.adding(-offset - 1)]
             return r

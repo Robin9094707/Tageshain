@@ -32,7 +32,8 @@
 | Kontrollzentrum | Umgesetzt | Vier Elemente, ohne Therapie |
 | Erscheinungsbild | Umgesetzt | Acht Designs, „Tageszeit“ als Standard, hell und dunkel |
 | Sicherung, Datenschutz | Umgesetzt | |
-| Freiwillige Unterstützung | Umgesetzt, unsichtbar | Produkte müssen in App Store Connect angelegt werden |
+| Freiwillige Unterstützung | Umgesetzt, unsichtbar | Erste Veröffentlichung auf Wunsch des Eigentümers ohne sie; später Vertrag und Produkte in App Store Connect nötig |
+| App Store | In Vorbereitung | Nur iPhone; Stand in `Documentation/AppStore/Fahrplan.md` |
 | Kritische Mitteilungen | Nicht verfügbar | Sondergenehmigung von Apple nötig |
 | Zusammenarbeit mit Apple Erinnerungen in beide Richtungen | Nicht umgesetzt | |
 | Apple Watch, weitere Sprachen | Nicht umgesetzt | |
@@ -45,7 +46,7 @@ Stand 29.12.2026, Version 1.1.0, geprüft auf dem Mac des Eigentümers mit Xcode
 | Kernlogik-Tests | 89 von 89 bestanden |
 | Simulator-Build | erfolgreich |
 | App-Tests | 20 von 20 bestanden |
-| Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt. `testNotificationTap` schlug dabei einmal unter hoher Last auf einem neuen Simulator fehl (Mitteilung erschien nicht) und bestand allein wiederholt |
+| Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt. `testNotificationTap` schlug in zwei Läufen fehl, als mehrere frisch angelegte Simulatoren gleichzeitig liefen (Mitteilung erschien nicht), und bestand jeweils allein wiederholt. Dazu `testStoreScreenshots`, das nur auf Wunsch läuft |
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
 | Release-Archiv | für 1.1.0 am 29.12.2026 erfolgreich gebaut (Xcode 27.3, ohne echte Signatur), Inhalt und Berechtigungen geprüft |
 | Signierung für TestFlight | auf dem Mac des Eigentümers erfolgreich, App-Gruppe in App und Widgets enthalten |

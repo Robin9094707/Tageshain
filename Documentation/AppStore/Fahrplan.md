@@ -1,0 +1,18 @@
+# Fahrplan zur Veröffentlichung im App Store
+
+Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung, zuerst nur iPhone.
+
+| Schritt | Wer | Stand |
+| --- | --- | --- |
+| Texte, Bilder, Prüfnotizen als Entwurf | Claude | erledigt |
+| Texte und Bilder freigeben | Eigentümer | offen |
+| Name und Kontakt für Datenschutz- und Hilfeseite | Eigentümer | offen |
+| Beide Seiten öffentlich stellen | Claude, nach Zustimmung | offen |
+| EU-Händlerstatus angeben (App Store Connect → Business) | Eigentümer | offen |
+| Altersfreigabe und Datenschutzangaben bestätigen | Eigentümer, mit Erklärung | offen |
+| Prüfkontakt (Name, Telefon, E-Mail) in App Store Connect | Eigentümer | offen |
+| Checkliste in `TESTING.md` auf dem iPhone | Eigentümer | offen |
+| Neuer Build nur für iPhone zu TestFlight | Claude, nach Zuruf | offen |
+| Einreichen, Freigabe von Hand | Claude, erst nach ausdrücklichem Ja | offen |
+
+**Vorschlag Datenschutzangaben:** „Es werden keine Daten erfasst“, weil nichts an den Entwickler übertragen wird.

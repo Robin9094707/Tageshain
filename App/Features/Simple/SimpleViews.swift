@@ -96,7 +96,7 @@ struct SimpleTodayView: View {
             }
             .foregroundStyle(Sky.text(hour)).shadow(color: .black.opacity(Sky.isDark(hour) ? 0.3 : 0), radius: 4)
             .padding(20).frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-            .background { Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.24, travels: true) }
+            .background { Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.14, travels: true, showsTrees: false) }
             .clipShape(.rect(cornerRadius: 30, style: .continuous))
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .accessibilityElement(children: .combine)
@@ -144,7 +144,7 @@ struct SimpleTodayView: View {
             let coming = timed.filter { item in !past.contains { $0.id == item.id } }
             if !coming.isEmpty {
                 title(isToday ? "Jetzt und später" : "Nach Uhrzeit")
-                ForEach(coming) { item in SimpleRow(item: item, day: day, label: nil, isNext: item.id == next?.id) }
+                ForEach(coming) { item in SimpleRow(item: item, day: day, label: nil, isNext: item.id == next?.id, isRunning: isToday && item.start! <= now) }
             }
             if !past.isEmpty {
                 title("Vorhin")
@@ -170,6 +170,7 @@ private struct SimpleRow: View {
     /// Ersetzt die Uhrzeit.
     let label: String?
     let isNext: Bool
+    var isRunning = false
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
 
@@ -180,7 +181,7 @@ private struct SimpleRow: View {
                 HStack(spacing: 14) {
                     Image(systemName: item.symbol).font(.title2.weight(.semibold)).foregroundStyle(.white).frame(width: 52, height: 52).background(color.gradient, in: .circle).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        if isNext { Text("Als Nächstes").font(.footnote.weight(.bold)).foregroundStyle(theme.accent) }
+                        if isNext { Text(verbatim: isRunning ? "Jetzt" : "Als Nächstes").font(.footnote.weight(.bold)).foregroundStyle(theme.accent) }
                         if let label { Text(verbatim: label).font(.subheadline.weight(.semibold)).foregroundStyle(.orange) }
                         else if item.start != nil { Text(verbatim: "\(TimeOfDay(minutes: item.start!).text) Uhr").font(.title3.weight(.bold)).monospacedDigit() }
                         Text(verbatim: item.title).font(.title3).strikethrough(item.isDone).foregroundStyle(item.isDone ? .secondary : .primary).multilineTextAlignment(.leading)

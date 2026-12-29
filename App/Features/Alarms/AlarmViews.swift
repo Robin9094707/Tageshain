@@ -35,7 +35,12 @@ struct ClockView: View {
 struct AlarmPermissionBanner: View {
     @Environment(AppModel.self) private var model
 
-    static func isNeeded(_ model: AppModel) -> Bool { model.alarmService.authorization != .authorized && model.alarms.contains(where: \.isEnabled) }
+    static func isNeeded(_ model: AppModel) -> Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-store") { return false } // Store-Bilder zeigen den Zustand mit Erlaubnis.
+        #endif
+        return model.alarmService.authorization != .authorized && model.alarms.contains(where: \.isEnabled)
+    }
 
     var body: some View {
         if Self.isNeeded(model) {
