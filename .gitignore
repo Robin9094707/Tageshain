@@ -11,3 +11,4 @@ xcuserdata/
 *.mobileprovision
 *.cer
 .env
+Config/*-Info.plist

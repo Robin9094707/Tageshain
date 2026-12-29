@@ -37,8 +37,11 @@ struct ClockView: View {
 
 struct AlarmPermissionBanner: View {
     @Environment(AppModel.self) private var model
+
+    static func isNeeded(_ model: AppModel) -> Bool { model.alarmService.authorization != .authorized && model.alarms.contains(where: \.isEnabled) }
+
     var body: some View {
-        if model.alarmService.authorization != .authorized, model.alarms.contains(where: \.isEnabled) {
+        if Self.isNeeded(model) {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Wecker brauchen deine Erlaubnis", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(.orange)
                 Text("Ohne diese Erlaubnis kann iOS deine Wecker nicht auslösen.").font(.subheadline).foregroundStyle(.secondary)
@@ -70,13 +73,16 @@ struct AlarmListView: View {
             EmptyHint(title: "Kein Wecker", symbol: "alarm", text: "Stelle einen Wecker, der Feiertage, Urlaub und deine Schichten kennt.").frame(maxHeight: .infinity)
         } else {
             List {
-                AlarmPermissionBanner().listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+                // Eigene Abschnitte, damit die Karten nicht zu einer verschmelzen.
+                if AlarmPermissionBanner.isNeeded(model) {
+                    Section { AlarmPermissionBanner().listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden) }
+                }
                 if let next = model.nextAlarm() {
-                    VStack(alignment: .leading, spacing: 4) {
+                    Section { VStack(alignment: .leading, spacing: 4) {
                         CardHeader(title: "Nächstes Klingeln", symbol: "bell.fill")
                         Text(verbatim: "\(GermanText.relative(Day(next.date), today: model.today)), \(TimeOfDay(next.date).text) Uhr").font(.title3.weight(.semibold))
                         Text("in \(Text(next.date, style: .relative))").font(.subheadline).foregroundStyle(.secondary)
-                    }.padding(.vertical, 4)
+                    }.padding(.vertical, 4) }
                 }
                 ForEach(groups, id: \.0) { name, alarms in
                     Section {

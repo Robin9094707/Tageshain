@@ -35,7 +35,7 @@ enum BackupService {
             }
         }
         guard status == kCCSuccess else { throw Failure.crypto }
-        defer { output.withUnsafeMutableBytes { $0.initializeMemory(as: UInt8.self, repeating: 0) } }
+        defer { _ = output.withUnsafeMutableBytes { $0.initializeMemory(as: UInt8.self, repeating: 0) } }
         return SymmetricKey(data: output)
     }
 

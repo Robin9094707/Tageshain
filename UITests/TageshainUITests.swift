@@ -48,7 +48,7 @@ final class TageshainUITests: XCTestCase {
         app.buttons["Einkauf"].firstMatch.tap(); shot("08-einkauf")
         tab(app, "Mehr"); shot("09-mehr")
         app.staticTexts["Erscheinungsbild"].tap()
-        XCTAssertTrue(app.staticTexts["Abendruhe"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Abendruhe"].waitForExistence(timeout: 10))
         shot("10-design")
     }
 

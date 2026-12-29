@@ -417,15 +417,17 @@ struct TherapyLiveView: View {
                     LabeledContent("Geplantes Ende", value: "\(TimeOfDay(run.endDate(now: now)).text) Uhr")
                 }.card()
                 if finished { Button("Stunde abschließen", action: end).buttonStyle(.glassProminent).controlSize(.large) } else {
-                    GlassEffectContainer {
-                        HStack(spacing: 12) {
+                    VStack(spacing: 14) {
+                        HStack(spacing: 20) {
                             Button("Vorheriger Abschnitt", systemImage: "backward.fill") { change { $0.back(now: .now) } }
-                            Button("−1 Min.") { change { $0.adjust(minutes: -1, now: .now) } }
                             Button(run.pausedAt == nil ? "Pause" : "Weiter", systemImage: run.pausedAt == nil ? "pause.fill" : "play.fill") { change { r in if r.pausedAt == nil { r.pause(now: .now) } else { r.resume(now: .now) } } }.font(.title2)
-                            Button("+1 Min.") { change { $0.adjust(minutes: 1, now: .now) } }
                             Button("Nächster Abschnitt", systemImage: "forward.fill") { change { $0.skip(now: .now) } }.disabled(p.index == run.segments.count - 1)
-                        }.labelStyle(.iconOnly).buttonStyle(.glass).controlSize(.large)
-                    }
+                        }.labelStyle(.iconOnly)
+                        HStack(spacing: 20) {
+                            Button("−1 Min.") { change { $0.adjust(minutes: -1, now: .now) } }
+                            Button("+1 Min.") { change { $0.adjust(minutes: 1, now: .now) } }
+                        }.lineLimit(1).monospacedDigit()
+                    }.buttonStyle(.glass).controlSize(.large)
                 }
             }.padding()
         }

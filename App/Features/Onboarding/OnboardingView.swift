@@ -13,7 +13,13 @@ struct OnboardingView: View {
                 welcome.tag(0)
                 personal.tag(1)
                 style.tag(2)
-            }.tabViewStyle(.page(indexDisplayMode: .always)).indexViewStyle(.page(backgroundDisplayMode: .always))
+            }.tabViewStyle(.page(indexDisplayMode: .never))
+            // Eigene Punkte: Die weißen Systempunkte sind auf hellem Hintergrund kaum zu sehen.
+            HStack(spacing: 8) {
+                ForEach(0..<3, id: \.self) { i in Capsule().fill(i == page ? theme.accent : theme.accent.opacity(0.25)).frame(width: i == page ? 22 : 8, height: 8) }
+            }
+            .animation(theme.animation, value: page).padding(.top, 8)
+            .accessibilityElement(children: .ignore).accessibilityLabel("Seite \(page + 1) von 3")
             Button { if page < 2 { withAnimation(theme.animation) { page += 1 } } else { finish() } } label: { Text(page < 2 ? "Weiter" : "Los geht’s").frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent).controlSize(.extraLarge).padding()
         }.themedBackground()
