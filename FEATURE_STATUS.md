@@ -1,0 +1,35 @@
+# Funktionsstand 1.0.0
+
+„Umgesetzt“ bedeutet: im Code vorhanden. Welche Prüfungen bestanden sind, steht unten. Auf einem echten iPhone wurde bisher **nichts** geprüft.
+
+| Bereich | Stand | Hinweise |
+| --- | --- | --- |
+| Heute-Ansicht | Umgesetzt | Karten anordnen und ausblenden |
+| Erinnerungen | Umgesetzt | Import aus Apple Erinnerungen als Kopie |
+| Wecker | Umgesetzt | Serien mit Ausnahmen bis 60 Tage voraus |
+| Feiertage, Arbeitstage, Schichten, Urlaub | Umgesetzt | 16 Bundesländer |
+| Timer, Stoppuhr | Umgesetzt | Restzeit übersteht Neustarts |
+| Planung | Umgesetzt | Müllabfuhr ohne kommunale Daten, ICS-Import |
+| Routinen | Umgesetzt | |
+| Therapieplanung | Umgesetzt | Abschaltbar, Live-Aktivität mit Einschränkung |
+| Einkaufslisten | Umgesetzt | |
+| Orte | Umgesetzt | Koordinaten oder aktueller Standort, bewusst ohne Karte |
+| Mitteilungen | Umgesetzt | Höchstens 64 vorgeplant |
+| Hain-Assistent | Umgesetzt | Freier Dialog nur mit Apple Intelligence |
+| Siri, Spotlight | Umgesetzt | Abschaltbar, ohne Therapiedaten |
+| Widgets, Live-Aktivitäten | Umgesetzt | |
+| Erscheinungsbild | Umgesetzt | |
+| Sicherung, Datenschutz | Umgesetzt | |
+| Freiwillige Unterstützung | Umgesetzt, unsichtbar | Produkte müssen in App Store Connect angelegt werden |
+| Kritische Mitteilungen | Nicht verfügbar | Sondergenehmigung von Apple nötig |
+| Zusammenarbeit mit Apple Erinnerungen in beide Richtungen | Nicht umgesetzt | |
+| Apple Watch, weitere Sprachen | Nicht umgesetzt | |
+
+## Prüfstand
+| Prüfung | Ergebnis |
+| --- | --- |
+| Kernlogik-Tests (Linux) | siehe letzter CI-Lauf |
+| Simulator-Build, App-Tests, Oberflächentests | siehe letzter CI-Lauf |
+| Release-Archiv | siehe letzter CI-Lauf |
+| Signierung, TestFlight | noch nicht ausgeführt |
+| Echtes iPhone | noch nicht geprüft |
