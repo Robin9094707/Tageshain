@@ -323,7 +323,7 @@ extension AppModel {
         // Direkter Eintrag, zum Beispiel tageshain://commitment/<Kennung> aus einem Widget.
         if let host = url.host(), let kind = NotificationKind(rawValue: host), let id = UUID(uuidString: url.lastPathComponent) { return open(kind, id: id) }
         switch url.host() {
-        case "planner": router.tab = .planner
+        case "planner": router.openTimeline(on: today, minute: TimeOfDay(.now).minutes)
         case "alarms":
             router.tab = .alarms
             router.alarmSection = 0

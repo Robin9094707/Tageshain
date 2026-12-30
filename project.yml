@@ -61,7 +61,7 @@ targets:
           - CFBundleURLName: de.rj.tageshain
             CFBundleURLSchemes: [tageshain]
         NSAlarmKitUsageDescription: Tageshain stellt damit Wecker und Timer, die auch im Fokus und bei stummgeschaltetem iPhone klingeln.
-        NSLocationWhenInUseUsageDescription: Tageshain nutzt deinen Standort nur auf dem Gerät, um Orte zu speichern und dich dort an etwas zu erinnern.
+        NSLocationWhenInUseUsageDescription: Tageshain nutzt deinen Standort nur auf dem Gerät, um Orte zu speichern, dich dort an etwas zu erinnern und auf Wunsch den Ort einer Messung zu vermerken.
         NSLocationAlwaysAndWhenInUseUsageDescription: Nur mit „Immer“ kann Tageshain Zeitfenster und Wochentage deiner Ortsregeln im Hintergrund prüfen. Es entsteht kein Bewegungsprofil, nichts verlässt dein Gerät.
         NSRemindersFullAccessUsageDescription: Tageshain liest ausgewählte Apple-Erinnerungen, um lokale Kopien anzulegen. Die Originale werden nicht verändert.
         NSCalendarsFullAccessUsageDescription: Tageshain liest ausgewählte Kalendertermine, um lokale Kopien anzulegen. Die Originale werden nicht verändert.

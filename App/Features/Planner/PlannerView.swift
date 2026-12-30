@@ -21,7 +21,7 @@ struct PlannerView: View {
                 Picker("Ansicht", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8)
                 switch mode {
-                case .flow: FlowTimeline(day: $router.plannerDay)
+                case .flow: FlowTimeline(day: $router.plannerDay).arrival(.planner)
                 case .day:
                     DayNavigator(day: $router.plannerDay, step: 1)
                     DayTimeline(day: router.plannerDay)
@@ -33,11 +33,13 @@ struct PlannerView: View {
                 }
             }
             .animation(theme.animation, value: mode)
+            .onChange(of: router.timelineJump, initial: true) { _, jump in if jump != nil { mode = .flow } }
             .themedBackground()
             .navigationTitle("Planung").navigationBarTitleDisplayMode(.inline)
             .overlay(alignment: .bottomTrailing) { PlusButton() }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Heute") { Haptics.play(.tap); router.plannerDay = model.today } }
+                // Die Zeitleiste hat dafür schon ihren Pfeil.
+                if mode != .flow { ToolbarItem(placement: .topBarLeading) { Button("Heute") { Haptics.play(.tap); router.plannerDay = model.today } } }
                 ToolbarItem {
                     Menu("Mehr", systemImage: "ellipsis") {
                         Button("Zeitblock", systemImage: "rectangle.stack.badge.plus") { add(.block) }

@@ -120,15 +120,15 @@ import Testing
         old.dashboard = [.reminders, .progress]
         try store.save([old])
         let model = AppModel(store: store)
-        #expect(model.settings.dashboard == [.departure, .evening, .reminders, .progress, .countdown, .grove, .commitments, .lastTime])
+        #expect(model.settings.dashboard == [.timeline, .departure, .evening, .reminders, .progress, .countdown, .grove, .commitments, .lastTime])
         model.updateSettings { $0.dashboard.removeAll { $0 == .grove } }
-        #expect(AppModel(store: store).settings.dashboard == [.departure, .evening, .reminders, .progress, .countdown, .commitments, .lastTime])
+        #expect(AppModel(store: store).settings.dashboard == [.timeline, .departure, .evening, .reminders, .progress, .countdown, .commitments, .lastTime])
         // Wer schon die letzte Version hatte, bekommt nur die neue Karte.
         let second = try RecordStore(url: nil)
         old.dashboard = [.reminders, .countdown]
         old.dashboardRevision = 1
         try second.save([old])
-        #expect(AppModel(store: second).settings.dashboard == [.departure, .evening, .reminders, .countdown, .commitments, .lastTime])
+        #expect(AppModel(store: second).settings.dashboard == [.timeline, .departure, .evening, .reminders, .countdown, .commitments, .lastTime])
         var c = Countdown()
         c.title = "Urlaub"
         c.day = model.today.adding(3)
@@ -211,6 +211,44 @@ import Testing
         #expect(!text.contains("Reisepass") && !text.contains(photo.id.uuidString) && !text.contains("Filter"))
         again.remove(again.things[0])
         #expect(again.photos.isEmpty)
+    }
+
+    /// Messungen und Zähler überstehen einen Neustart und gelangen samt Ort nie in die Widgets.
+    @Test func toolRecordsPersistPrivately() throws {
+        let store = try RecordStore(url: nil)
+        let model = AppModel(store: store)
+        var reading = LevelReading(LevelAngles(mode: .flat, x: 1.2, y: -0.6), at: .now)
+        reading.title = "Regalbrett"
+        reading.place = "Geheimer Ort"
+        reading.latitude = 52.5
+        reading.longitude = 13.4
+        model.save(reading)
+        var counter = TallyCounter()
+        counter.title = "Bahnen"
+        counter.add(4, on: model.today)
+        model.save(counter)
+        let again = AppModel(store: store)
+        #expect(again.levelReadings.map(\.title) == ["Regalbrett"] && again.levelReadings.first?.latitude == 52.5 && again.counters.first?.count == 4)
+        let text = String(decoding: try JSONEncoder().encode(again.makeSnapshot(showTitles: true)), as: UTF8.self)
+        #expect(!text.contains("Regalbrett") && !text.contains("Geheimer Ort") && !text.contains("Bahnen"))
+    }
+
+    /// Aufgaben mit Uhrzeit stehen in der Zeitleiste, die übrigen auf der Aufgabenkarte: keine doppelt, keine verloren.
+    @Test func todayShowsEveryTaskOnce() throws {
+        let model = try openModel()
+        let timed = Reminder(title: "Mit Uhrzeit", dueDay: model.today, dueTime: TimeOfDay(12)), loose = Reminder(title: "Ohne", dueDay: model.today), late = Reminder(title: "Von gestern", dueDay: model.today.adding(-1), dueTime: TimeOfDay(9))
+        model.save([timed, loose, late])
+        #expect(model.showsDayTimeline)
+        #expect(Set(model.untimedDueReminders.map(\.id)) == [loose.id, late.id])
+        #expect(model.timeline(on: model.today).filter { $0.start != nil }.map(\.sourceID) == [timed.id])
+    }
+
+    /// Der Sprung führt zu Tag und Uhrzeit und bleibt im Rahmen eines Tages.
+    @Test func timelineJumpCarriesTheTime() throws {
+        let model = try openModel()
+        let before = model.router.arrivals
+        model.router.openTimeline(on: model.today.adding(1), minute: 1440)
+        #expect(model.router.tab == .planner && model.router.plannerDay == model.today.adding(1) && model.router.timelineJump?.minute == 1435 && model.router.arrivals == before + 1)
     }
 
     /// Ein ersetztes Kopfbild verschwindet, ein noch genutztes bleibt.

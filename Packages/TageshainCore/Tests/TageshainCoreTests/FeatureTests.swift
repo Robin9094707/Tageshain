@@ -566,7 +566,7 @@ import Testing
         own.dashboardRevision = 2
         own.appearance.theme = .evening
         own.adoptNewStandards(isNew: false)
-        #expect(own.dashboard == [.departure, .evening, .reminders, .commitments, .lastTime] && own.compactCards.isEmpty && own.appearance.theme == .evening)
+        #expect(own.dashboard == [.timeline, .departure, .evening, .reminders, .commitments, .lastTime] && own.compactCards.isEmpty && own.appearance.theme == .evening)
     }
 
     @Test func templatesKeepTheirIdentity() {

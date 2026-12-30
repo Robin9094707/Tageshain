@@ -30,3 +30,4 @@ Format 1: JSON mit `StoredItem`-Einträgen. `Packages/TageshainCore/Tests/…/Fi
 | --- | --- | --- | --- |
 | 1.0.0 | V1 | 1 | Erste Version |
 | 1.1.0 | V1 | 1 | Neue Arten `departure`, `lastTime`, `storedThing`; neue Felder mit Standardwert bzw. optional (`simpleMode`, `photoZoom`, `photoFocusX` u. a.). Schnellaktionen entfallen einmalig von der Startseite, sofern nie angepasst |
+| 1.2.0 | V1 | 1 | Neue Arten `levelReading`, `counter`; neue Felder mit Standardwert (`rulerScale`, `decisionOptions`). `dashboardRevision` 5: neue Karte `timeline`. Unveränderte Startseiten erhalten die neue Anordnung, eigene Anordnungen behalten alles und bekommen die Zeitleiste einmalig oben dazu; nur die Karte „Termine“ entfällt dort, weil die Zeitleiste sie enthält (weiter unter „Weitere Karten“) |

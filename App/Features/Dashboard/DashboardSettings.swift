@@ -48,7 +48,7 @@ struct DashboardSettings: View {
                                frames: [CropFrame(title: "Startseite", size: CGSize(width: 362, height: 206), face: AnyView(DashboardHeader.shade.overlay(alignment: .topLeading) { Text(verbatim: model.greeting(at: .now)).font(.title.bold()).foregroundStyle(.white).padding(18) }))])
                         .buttonStyle(.borderless)
                 }
-                if s.header == .landscape || s.header == .photo { Toggle("Als Nächstes anzeigen", isOn: model.binding(\.headerShowsNext)) }
+                if s.header == .landscape || s.header == .photo, !s.dashboard.contains(.timeline) { Toggle("Als Nächstes anzeigen", isOn: model.binding(\.headerShowsNext)) }
             }
             Section {
                 ForEach(s.dashboard) { card in

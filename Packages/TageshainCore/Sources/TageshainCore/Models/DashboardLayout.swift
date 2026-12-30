@@ -59,6 +59,12 @@ public enum DashboardLayout {
         return rows
     }
 
+    /// Was eine eigene Karte hat, lässt die Zeitleiste der Startseite weg. So steht nichts doppelt da.
+    public static func sourcesWithOwnCard(_ visible: [DashboardCard]) -> Set<TimelineItem.Source> {
+        let owners: [DashboardCard: TimelineItem.Source] = [.nextAlarm: .alarm, .routines: .routine, .commitments: .commitment, .departure: .departure, .therapy: .therapy]
+        return Set(visible.compactMap { owners[$0] })
+    }
+
     /// Verschiebt eine Karte um einen Platz unter den gerade sichtbaren Karten.
     public static func moved(_ card: DashboardCard, by step: Int, in cards: [DashboardCard], visible: [DashboardCard]) -> [DashboardCard] {
         guard let i = visible.firstIndex(of: card), visible.indices.contains(i + step),

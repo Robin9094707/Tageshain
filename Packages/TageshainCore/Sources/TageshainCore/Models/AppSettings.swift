@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable {
-    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove, commitments, departure, evening, lastTime
+    case progress, quickActions, nextAlarm, nextEvent, reminders, timers, routines, shopping, vacation, therapy, countdown, grove, commitments, departure, evening, lastTime, timeline
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -21,6 +21,7 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .departure: "Losgehen"
         case .evening: "Abendblick"
         case .lastTime: "Zuletzt gemacht"
+        case .timeline: "Zeitleiste"
         }
     }
     public var symbol: String {
@@ -41,6 +42,7 @@ public enum DashboardCard: String, Codable, CaseIterable, Identifiable, Sendable
         case .departure: "figure.walk"
         case .evening: "moon.haze.fill"
         case .lastTime: "arrow.trianglehead.counterclockwise"
+        case .timeline: "calendar.day.timeline.left"
         }
     }
 }
@@ -70,7 +72,7 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
         public var title: String { ["Dezent", "Standard", "Kräftig"][Self.allCases.firstIndex(of: self)!] }
     }
     public enum HapticGroup: String, Codable, CaseIterable, Identifiable, Sendable {
-        case tap, slide, success, warning, breathing
+        case tap, slide, success, warning, breathing, launch
         public var id: String { rawValue }
         public var title: String {
             switch self {
@@ -79,6 +81,7 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
             case .success: "Hinzufügen und Erledigen"
             case .warning: "Hinweise und Fehler"
             case .breathing: "Atempause"
+            case .launch: "Begrüßung beim Start"
             }
         }
     }
@@ -126,9 +129,12 @@ public struct AppSettings: Record {
         public var title: String { ["Landschaft", "Eigenes Bild", "Schlicht", "Ohne"][Self.allCases.firstIndex(of: self)!] }
     }
 
-    public static let currentDashboard = 4
-    public static let standardDashboard: [DashboardCard] = [.progress, .departure, .evening, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .lastTime, .vacation]
+    public static let currentDashboard = 5
+    /// Die Zeitleiste zeigt Termine, Vorhaben und Routinen bereits; deren Karten bleiben unter „Weitere Karten“ wählbar.
+    public static let standardDashboard: [DashboardCard] = [.timeline, .departure, .evening, .reminders, .timers, .nextAlarm, .countdown, .grove, .shopping, .lastTime, .vacation]
     public static let standardCompact: [DashboardCard] = [.nextAlarm, .countdown, .grove, .shopping]
+    /// Auslieferungszustand vor der Zeitleiste auf der Startseite.
+    static let listDashboard: [DashboardCard] = [.progress, .departure, .evening, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .lastTime, .vacation]
     /// Auslieferungszustand vor dem zentralen Plus.
     static let previousDashboard: [DashboardCard] = [.progress, .quickActions, .nextEvent, .reminders, .timers, .nextAlarm, .countdown, .commitments, .grove, .shopping, .routines, .vacation]
     /// Auslieferungszustand vor den halben Karten.
@@ -153,6 +159,15 @@ public struct AppSettings: Record {
                 let place = dashboard.first == .progress ? 1 : 0
                 dashboard.insert(contentsOf: [.departure, .evening].filter { !dashboard.contains($0) }, at: place)
                 if !dashboard.contains(.lastTime) { dashboard.insert(.lastTime, at: dashboard.last == .vacation ? dashboard.count - 1 : dashboard.count) }
+            }
+            if dashboardRevision < 5 {
+                if dashboard.filter({ $0 != .therapy }) == Self.listDashboard {
+                    dashboard = Self.standardDashboard + (dashboard.contains(.therapy) ? [.therapy] : [])
+                } else {
+                    // Eigene Anordnung: Die Zeitleiste kommt nach oben und ersetzt nur die Terminkarte.
+                    dashboard.removeAll { $0 == .nextEvent }
+                    if !dashboard.contains(.timeline) { dashboard.insert(.timeline, at: 0) }
+                }
             }
             if appearanceRevision < 1, appearance.theme == .original { appearance.theme = .daytime }
         }
@@ -225,6 +240,12 @@ public struct AppSettings: Record {
     public var keepsAlarmHistory = false
     public var keepsTimerHistory = false
     public var stopwatch = Stopwatch()
+
+    // Werkzeugkasten
+    /// Feinabgleich des Lineals mit einer Karte; 1 = Standardmaß.
+    public var rulerScale = 1.0
+    /// Zuletzt benutzte Auswahl beim Entscheiden.
+    public var decisionOptions: [String] = []
 
     public init() {}
 }

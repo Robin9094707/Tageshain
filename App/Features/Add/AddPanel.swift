@@ -3,9 +3,11 @@ import TageshainCore
 
 /// Ein Plus für alles: auf jeder Hauptseite an derselben Stelle.
 struct PlusButton: View {
+    /// Ist schon klar, was entstehen soll, öffnet sich gleich das Formular.
+    var direct: QuickAction?
     @Environment(AppModel.self) private var model
     var body: some View {
-        FloatingAddButton(label: "Hinzufügen") { model.router.isAdding = true }
+        FloatingAddButton(label: direct.map { "\($0.title) hinzufügen" } ?? "Hinzufügen") { if let direct { model.add(direct) } else { model.router.isAdding = true } }
             .opacity(model.router.isAdding ? 0 : 1)
     }
 }

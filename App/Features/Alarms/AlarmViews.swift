@@ -18,7 +18,7 @@ struct ClockView: View {
                 switch router.alarmSection {
                 case 1: TimerListView()
                 case 2: StopwatchView()
-                default: AlarmListView()
+                default: AlarmListView().arrival(.alarms)
                 }
             }
             .animation(theme.animation, value: router.alarmSection)
@@ -27,7 +27,7 @@ struct ClockView: View {
             .toolbar {
                 if router.alarmSection == 0, !model.settings.simpleMode { ToolbarItem { NavigationLink { AlarmDiagnosticsView() } label: { Label("Wecker-Diagnose", systemImage: "stethoscope") } } }
             }
-            .overlay(alignment: .bottomTrailing) { if router.alarmSection != 2 { PlusButton() } }
+            .overlay(alignment: .bottomTrailing) { if router.alarmSection != 2 { PlusButton(direct: router.alarmSection == 1 ? .timer : .alarm) } }
         }
     }
 }
@@ -80,7 +80,7 @@ struct AlarmListView: View {
                     Section { AlarmPermissionBanner().listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden) }
                 }
                 if let next = model.nextAlarm() {
-                    Section { AlarmHero(date: next.date, title: "Nächstes Klingeln").listRowInsets(EdgeInsets()) }
+                    Section { AlarmHero(date: next.date, title: "Nächstes Klingeln").arrival(.alarms, order: 1, from: 0.9).listRowInsets(EdgeInsets()) }
                 }
                 ForEach(groups, id: \.0) { name, alarms in
                     Section {

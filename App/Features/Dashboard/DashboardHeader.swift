@@ -11,7 +11,7 @@ struct DashboardHeader: View {
         let style = model.settings.header
         if style != .none {
             TimelineView(.everyMinute) { context in
-                Button { Haptics.play(.tap); model.router.plannerDay = model.today; model.router.tab = .planner } label: { content(style, now: context.date) }
+                Button { Haptics.play(.tap); model.router.openTimeline(on: model.today, minute: TimeOfDay(.now).minutes) } label: { content(style, now: context.date) }
                     .buttonStyle(.plain).accessibilityHint("Öffnet die Zeitleiste")
             }
         }
@@ -54,7 +54,7 @@ struct DashboardHeader: View {
     @ViewBuilder
     private func next(_ now: Date, onPhoto: Bool, hour: Double) -> some View {
         let minute = TimeOfDay(now).minutes
-        if model.settings.headerShowsNext, let item = model.timeline(on: model.today).first(where: { ($0.start ?? -1) >= minute && !$0.isDone }) {
+        if model.settings.headerShowsNext, !model.settings.dashboard.contains(.timeline), let item = model.timeline(on: model.today).first(where: { ($0.start ?? -1) >= minute && !$0.isDone }) {
             HStack(spacing: 8) {
                 Image(systemName: item.symbol).font(.footnote.weight(.bold))
                 Text(verbatim: "\(TimeOfDay(minutes: item.start ?? 0).text)  \(item.title)").font(.subheadline.weight(.semibold)).lineLimit(1)

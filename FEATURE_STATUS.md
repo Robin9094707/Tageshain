@@ -1,4 +1,4 @@
-# Funktionsstand 1.1.0
+# Funktionsstand 1.2.0
 
 „Umgesetzt“ bedeutet: im Code vorhanden. Welche Prüfungen bestanden sind, steht unten. Auf einem echten iPhone wurde eine frühere Fassung installiert und gestartet; die Funktionen sind dort **noch nicht** geprüft.
 
@@ -7,7 +7,8 @@
 | Heute-Ansicht | Umgesetzt | Karten anordnen, halbieren, färben und ausblenden; Kopfbereich als Landschaft, Bild oder schlicht |
 | Vorfreude, Atempause, Mein Hain | Umgesetzt | Atempause speichert nichts, Hain wertet nur vorhandene Erledigungen aus |
 | Dranbleiben | Umgesetzt | Nachfragen bis zur Antwort, höchstens sechsmal, ohne Serien |
-| Zeitleiste | Umgesetzt | 60 Tage zurück, ein Jahr voraus |
+| Zeitleiste | Umgesetzt | 60 Tage zurück, ein Jahr voraus; auf Heute als Karte mit Sprung in die Planung |
+| Werkzeugkasten | Umgesetzt | Wasserwaage mit gesicherten Messungen, Lineal, Zähler, Teilen & Sparen, Entscheider. Wasserwaage im Simulator nur mit festen Beispielwerten geprüft |
 | Countdowns mit Bild | Umgesetzt | Bilder verkleinert, ohne Aufnahmedaten, Teil der Sicherung |
 | Widget-Werkstatt | Umgesetzt | Entwürfe und Vorlagen im Widget „Mein Widget“ wählbar, auch auf dem Sperrbildschirm |
 | Einfacher Modus | Umgesetzt | Blendet nur aus, ändert keine Daten |
@@ -39,19 +40,19 @@
 | Apple Watch, weitere Sprachen | Nicht umgesetzt | |
 
 ## Prüfstand
-Stand 29.12.2026, Version 1.1.0, geprüft auf dem Mac des Eigentümers mit Xcode 27.3 und iPhone-17-Simulatoren (iOS 27.3).
+Stand 30.12.2026, Version 1.2.0, geprüft auf dem Mac des Eigentümers mit Xcode 27.3 und iPhone-Simulatoren (iOS 27.3).
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Kernlogik-Tests | 89 von 89 bestanden |
+| Kernlogik-Tests | 103 von 103 bestanden |
 | Simulator-Build | erfolgreich |
-| App-Tests | 20 von 20 bestanden |
-| Oberflächentests | alle 21 mit dem endgültigen Stand bestanden, gleichzeitig auf drei Simulatoren verteilt. `testNotificationTap` schlug in zwei Läufen fehl, als mehrere frisch angelegte Simulatoren gleichzeitig liefen (Mitteilung erschien nicht), und bestand jeweils allein wiederholt. Dazu `testStoreScreenshots`, das nur auf Wunsch läuft |
+| App-Tests | 23 von 23 bestanden |
+| Oberflächentests | alle 23 mit dem endgültigen Stand in einem Durchgang bestanden, auf vier Simulatoren verteilt. Dazu `testStoreScreenshots`, das nur auf Wunsch läuft |
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
 | Release-Archiv | für 1.1.0 am 29.12.2026 erfolgreich gebaut (Xcode 27.3, ohne echte Signatur), Inhalt und Berechtigungen geprüft |
 | Signierung für TestFlight | auf dem Mac des Eigentümers erfolgreich, App-Gruppe in App und Widgets enthalten |
 | Upload zu TestFlight | 1.0.0 (1), 1.1.0 (2) und 1.1.0 (3, nur iPhone) am 29.12.2026 vom Mac des Eigentümers hochgeladen und von Apple verarbeitet. Export-Compliance ist beantwortet, Build 3 ist der Store-Version zugeordnet. 1.0.0 wartet für die öffentliche Gruppe auf Apples Beta-Prüfung |
-| Echtes iPhone | 1.1.0 (3) über TestFlight vom Eigentümer ausprobiert, laut Rückmeldung vom 29.12.2026 funktioniert alles; keine Einzelprotokolle |
+| Echtes iPhone | 1.2.0 noch nicht geprüft, insbesondere Haptik beim Start, Lagesensor und Maßstab des Lineals. 1.1.0 (3) über TestFlight vom Eigentümer ausprobiert, laut Rückmeldung vom 29.12.2026 funktioniert alles; keine Einzelprotokolle |
 
 ## Nächste Schritte
 1. Der Eigentümer probiert die App im Simulator aus. Eine direkte Installation auf dem iPhone ist nicht mehr gewünscht.

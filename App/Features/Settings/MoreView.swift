@@ -17,6 +17,17 @@ struct MoreView: View {
                     NavigationLink { PlacesView() } label: { Label("Orte", systemImage: "mappin.and.ellipse") }
                 }
                 Section("Für dich") { ForYouGrid().listRowInsets(EdgeInsets(top: 14, leading: 8, bottom: 14, trailing: 8)) }
+                Section {
+                    NavigationLink(value: MoreTarget.toolbox) {
+                        HStack(spacing: 14) {
+                            Image(systemName: "level.fill").font(.title3.weight(.semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(Color(hex: "#2F8F9D").gradient, in: .circle).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Werkzeugkasten").font(.headline)
+                                Text("Wasserwaage, Zähler und mehr").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }.padding(.vertical, 4)
+                    }
+                }
                 Section("Einstellungen") {
                     NavigationLink { AppearanceView() } label: { Label("Erscheinungsbild", systemImage: "paintpalette") }
                     NavigationLink { GeneralSettingsView() } label: { Label("Allgemein & Bereiche", systemImage: "square.grid.2x2") }
@@ -41,9 +52,15 @@ struct MoreView: View {
                 case .departures: DepartureListView()
                 case .lastTimes: LastTimeListView()
                 case .things: ThingListView()
+                case .toolbox: ToolboxView()
+                case .level: LevelView()
+                case .ruler: RulerView()
+                case .counters: CounterListView()
+                case .money: MoneyToolView()
+                case .decision: DecisionView()
                 }
             }
-            .themedForm().navigationTitle("Mehr").task { if model.tips.products.isEmpty { await model.tips.load() } }
+            .arrival(.more).themedForm().navigationTitle("Mehr").task { if model.tips.products.isEmpty { await model.tips.load() } }
         }
     }
 }

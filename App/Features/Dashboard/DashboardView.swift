@@ -11,10 +11,11 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.spacing) {
-                    DashboardHeader()
+                    DashboardHeader().arrival(.today)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: theme.spacing, alignment: .top)], spacing: theme.spacing) {
-                        ForEach(DashboardLayout.rows(visible, compact: typeSize.isAccessibilitySize ? [] : model.settings.compactCards), id: \.first) { row in
-                            HStack(spacing: theme.spacing) { ForEach(row) { slot($0, isAlone: row.count == 1) } }.fixedSize(horizontal: false, vertical: true).gentleScroll()
+                        let rows = DashboardLayout.rows(visible, compact: typeSize.isAccessibilitySize ? [] : model.settings.compactCards)
+                        ForEach(rows, id: \.first) { row in
+                            HStack(spacing: theme.spacing) { ForEach(row) { slot($0, isAlone: row.count == 1) } }.fixedSize(horizontal: false, vertical: true).gentleScroll().arrival(.today, order: 1 + min(rows.firstIndex(of: row) ?? 0, 5))
                         }
                     }
                     .animation(theme.animation, value: visible).animation(theme.animation, value: model.settings.compactCards)
@@ -42,6 +43,7 @@ struct DashboardView: View {
             case .departure: model.nextDeparture != nil
             case .evening: model.offersEvening
             case .lastTime: !model.lastTimes.isEmpty
+            case .reminders: !model.showsDayTimeline || !model.untimedDueReminders.isEmpty
             default: true
             }
         }
@@ -89,6 +91,7 @@ struct DashboardView: View {
         case .departure: DepartureCard()
         case .evening: EveningCard()
         case .lastTime: LastTimeCard()
+        case .timeline: TimelineCard(visible: visible)
         }
     }
 }
@@ -211,7 +214,8 @@ private struct RemindersCard: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let due = ReminderGrouping.sorted(model.dueTodayReminders, by: .due)
+        // Aufgaben mit Uhrzeit stehen schon in der Zeitleiste darüber.
+        let due = ReminderGrouping.sorted(model.showsDayTimeline ? model.untimedDueReminders : model.dueTodayReminders, by: .due)
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "Offene Aufgaben", symbol: "checklist")
             if due.isEmpty { Text("Für heute ist nichts offen.").font(.subheadline).foregroundStyle(.secondary) }

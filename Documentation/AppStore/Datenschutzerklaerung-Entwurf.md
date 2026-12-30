@@ -12,7 +12,7 @@ Tageshain speichert deine Eingaben auf deinem Gerät. Wir betreiben keinen Serve
 
 **Bilder**, die du für Widgets, Countdowns, den Kopfbereich oder Gegenstände auswählst, werden verkleinert und ohne Aufnahmedaten in der App gespeichert. Tageshain sieht nur die Bilder, die du auswählst.
 
-**Standort** wird nur genutzt, wenn du Orte anlegst. Die Prüfung erfolgt durch iOS auf dem Gerät. Es werden keine Bewegungen aufgezeichnet.
+**Standort** wird nur genutzt, wenn du Orte anlegst oder bei einer Messung der Wasserwaage den Standort vermerkst. Die Prüfung erfolgt durch iOS auf dem Gerät. Es werden keine Bewegungen aufgezeichnet.
 
 **Kalender und Erinnerungen** werden nur nach deiner Erlaubnis gelesen, um von dir ausgewählte Einträge zu kopieren.
 

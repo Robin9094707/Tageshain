@@ -1,5 +1,14 @@
 # Änderungen
 
+## [1.2.0] – noch nicht veröffentlicht
+- Zeitleiste auf Heute: Himmelsband mit dem ganzen Tag, was gerade läuft, was folgt und wo Luft ist. Ein Tipp springt an die passende Stelle der großen Zeitleiste in der Planung, eine freie Lücke öffnet einen neuen Termin
+- Werkzeugkasten unter „Mehr“: Wasserwaage, Lineal, Zähler, Teilen & Sparen (Rechnung, Rabatt, Preisvergleich) und Entscheider
+- Wasserwaage für Flächen und Kanten mit Nullpunkt und Anhalten. Messungen lassen sich mit Titel, Ort, Notiz und auf Wunsch ungefährer Position sichern und später vergleichen
+- Plus im Wecker-Bereich legt direkt einen Wecker an, bei Timern direkt einen Timer
+- Inhalte blenden beim Wechsel zwischen den Bereichen sanft ein, auch über „Nächster Wecker“
+- Ganz leichte Haptik zur Begrüßung beim Start (abschaltbar unter Erscheinungsbild)
+- Doppeltes entfernt: Termine und Aufgaben mit Uhrzeit stehen auf Heute nur noch in der Zeitleiste. Eine selbst angeordnete Startseite bleibt erhalten und bekommt die Zeitleiste einmalig oben dazu
+
 ## [1.1.0] – noch nicht veröffentlicht
 - Einfacher Modus: nur Tag, Wecker und Listen, mit großer Schrift und kurzen Formularen. In der Einrichtung wählbar und jederzeit umschaltbar, ohne dass etwas verloren geht
 - Ein Plus für alles: auf jeder Hauptseite dieselbe Auswahl aus Erinnerung, Termin, Wecker, Einkauf, Timer, Therapie und mehr

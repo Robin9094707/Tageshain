@@ -61,7 +61,7 @@ final class TageshainUITests: XCTestCase {
         tab(app, "Listen"); shot("07-listen")
         app.buttons["Einkauf"].firstMatch.tap(); shot("08-einkauf")
         tab(app, "Mehr"); shot("09-mehr")
-        app.staticTexts["Erscheinungsbild"].tap()
+        reveal(app, app.staticTexts["Erscheinungsbild"]).tap()
         XCTAssertTrue(app.buttons["Abendruhe"].waitForExistence(timeout: 10))
         shot("10-design")
     }
@@ -94,7 +94,7 @@ final class TageshainUITests: XCTestCase {
         let app = launch("-demo")
         XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
         tab(app, "Mehr")
-        app.staticTexts["Erscheinungsbild"].tap()
+        reveal(app, app.staticTexts["Erscheinungsbild"]).tap()
         let slider = app.sliders["Vorschau der Uhrzeit"]
         for _ in 0..<6 where !(slider.exists && slider.isHittable) { app.swipeUp(velocity: .slow) }
         for (name, position) in [("80-morgen", 0.3), ("81-mittag", 0.55), ("82-abend", 0.8), ("83-nacht", 0.97)] {
@@ -194,6 +194,7 @@ final class TageshainUITests: XCTestCase {
         title.tap()
         title.typeText("Sommerfest")
         app.buttons["save"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Sommerfest, Noch 7 Tage"].waitForExistence(timeout: 10))
         shot("20-vorfreude")
         app.navigationBars.buttons.firstMatch.tap()
@@ -257,7 +258,8 @@ final class TageshainUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Heute"].waitForExistence(timeout: 5), "Die Zeitleiste muss wieder bei heute stehen")
         shot("43-jetzt")
         tab(app, "Wecker")
-        add(app, "alarm")
+        // Im Wecker-Bereich legt das Plus ohne Umweg einen Wecker an.
+        app.buttons["add"].firstMatch.tap()
         XCTAssertTrue(app.textFields["title"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
         shot("44-wecker-neu")
@@ -391,7 +393,7 @@ final class TageshainUITests: XCTestCase {
     /// Ein Plus für alles, in jedem Bereich an derselben Stelle.
     func testAddPanel() {
         let app = launch("-demo")
-        for name in ["Heute", "Planung", "Wecker", "Listen"] {
+        for name in ["Heute", "Planung", "Listen"] {
             XCTAssertTrue(app.tabBars.buttons[name].waitForExistence(timeout: 20))
             tab(app, name)
             app.buttons["add"].firstMatch.tap()
@@ -407,6 +409,112 @@ final class TageshainUITests: XCTestCase {
             app.buttons["Abbrechen"].firstMatch.tap()
             XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 5))
         }
+    }
+
+    /// Scrollt, bis ein weiter unten liegender Eintrag erreichbar ist.
+    private func reveal(_ app: XCUIApplication, _ element: XCUIElement) -> XCUIElement {
+        for _ in 0..<5 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        return element
+    }
+
+    /// In Wecker und Timer öffnet das Plus sofort das passende Formular.
+    func testDirectAdd() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Wecker"].waitForExistence(timeout: 20))
+        tab(app, "Wecker")
+        app.buttons["add"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["wheel-hour"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["add-reminder"].exists)
+        app.buttons["Abbrechen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 5))
+        app.buttons["Timer"].firstMatch.tap()
+        app.buttons["add"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Abbrechen"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["add-reminder"].exists)
+        shot("121-timer-direkt")
+    }
+
+    /// Von der Zeitleiste auf Heute in die große Zeitleiste, auch wenn dort zuletzt der Monat offen war.
+    func testTodayTimeline() {
+        let app = launch("-demo", "-store")
+        let card = app.buttons["today-timeline"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        shot("170-heute-zeitleiste")
+        tab(app, "Planung")
+        app.buttons["Monat"].firstMatch.tap()
+        tab(app, "Heute")
+        card.tap()
+        XCTAssertTrue(app.buttons["Tage zeigen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Heute"].waitForExistence(timeout: 5))
+        shot("171-gesprungen")
+        tab(app, "Heute")
+        app.swipeUp(); shot("172-heute-unten")
+        app.swipeUp(); shot("173-heute-ganz-unten")
+    }
+
+    /// Wasserwaage messen, sichern, vergleichen, löschen; dazu die kleineren Werkzeuge.
+    func testToolbox() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        reveal(app, app.staticTexts["Werkzeugkasten"].firstMatch).tap()
+        XCTAssertTrue(app.buttons["tool-level"].waitForExistence(timeout: 10))
+        shot("180-werkzeugkasten")
+        app.buttons["tool-level"].tap()
+        XCTAssertTrue(app.staticTexts["level-value"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["level-value"].label, "1,3°")
+        shot("181-wasserwaage")
+        app.buttons["Nullpunkt"].tap()
+        XCTAssertEqual(app.staticTexts["level-value"].label, "0,0°")
+        app.buttons["Zurücksetzen"].tap()
+        app.buttons["save-reading"].tap()
+        let title = app.textFields["title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap(); title.typeText("Waschmaschine")
+        app.textFields["place"].tap(); app.textFields["place"].typeText("Bad")
+        shot("182-messung-sichern")
+        app.buttons["save"].tap()
+        let saved = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Waschmaschine' AND label CONTAINS 'Bad'")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !saved.isHittable { app.swipeUp(velocity: .slow) }
+        shot("183-messungen")
+        saved.tap()
+        let compare = app.buttons["Jetzt damit vergleichen"]
+        for _ in 0..<4 where !(compare.exists && compare.isHittable) { app.swipeUp(velocity: .slow) }
+        compare.tap()
+        XCTAssertTrue(compare.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["level-value"].label, "0,0°")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["tool-ruler"].tap()
+        XCTAssertTrue(app.staticTexts["ruler-value"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["ruler-value"].label, "5,0 cm")
+        shot("184-lineal")
+        app.buttons["Abgleichen"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 10)); shot("185-abgleich")
+        app.buttons["Abbrechen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["tool-counters"].tap()
+        XCTAssertTrue(app.buttons["Gläser Wasser erhöhen"].waitForExistence(timeout: 10))
+        app.buttons["Gläser Wasser erhöhen"].tap()
+        XCTAssertEqual(app.staticTexts["counter-value"].value as? String, "4")
+        shot("186-zaehler")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["tool-money"].tap()
+        let amount = app.textFields.firstMatch
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        amount.tap(); amount.typeText("47,50")
+        XCTAssertTrue(app.staticTexts["money-result"].label.hasPrefix("23,75"))
+        app.buttons["Fertig"].firstMatch.tap()
+        shot("187-teilen")
+        app.buttons["Vergleichen"].firstMatch.tap(); shot("188-vergleichen")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["tool-decision"].tap()
+        app.buttons["Ja oder nein"].tap()
+        app.buttons["Entscheiden"].tap()
+        XCTAssertTrue(app.staticTexts["So machst du es."].waitForExistence(timeout: 15))
+        XCTAssertTrue(["Ja", "Nein"].contains(app.staticTexts["decision"].label))
+        shot("189-entscheider")
     }
 
     /// Bildausschnitt in der Live-Vorschau verschieben, vergrößern und sichern.

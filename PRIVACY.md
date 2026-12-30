@@ -14,7 +14,8 @@ Ohne eigene Sicherung gehen die Daten bei Geräteverlust verloren.
 ## Apple-Dienste, die Verbindungen nutzen können
 - **App Store (StoreKit):** Beim Öffnen von „Mehr“ wird gefragt, ob Unterstützungsprodukte verfügbar sind. Käufe wickelt Apple ab.
 - **Siri und Kurzbefehle:** Apple kann Spracheingaben über eigene Server verarbeiten. Abschaltbar; Therapieinhalte sind dort nie verfügbar.
-- **Standort:** iOS bestimmt ihn mit eigenen Verfahren. Tageshain überträgt ihn nicht und speichert keine Bewegungen. Karten- oder Adresssuche gibt es nicht.
+- **Standort:** iOS bestimmt ihn mit eigenen Verfahren. Tageshain überträgt ihn nicht und speichert keine Bewegungen. Karten- oder Adresssuche gibt es nicht. Eine Messung der Wasserwaage enthält nur dann eine ungefähre Position, wenn du „Aktuellen Standort vermerken“ antippst; sie bleibt auf dem Gerät und in deinen eigenen Sicherungen.
+- **Lagesensor:** Die Wasserwaage liest die Neigung nur, solange sie geöffnet ist. Gespeichert wird nur, was du sicherst.
 - **Apple Erinnerungen und Kalender:** Es wird nur gelesen und kopiert.
 - **Apple Intelligence:** Nur das Modell auf dem Gerät, kein Private Cloud Compute.
 

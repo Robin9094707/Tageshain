@@ -48,7 +48,7 @@ import Testing
     @Test func prototypesHaveNoOptionalDefaults() {
         let prototypes: [Any] = [AppSettings(), ItemCategory(), Reminder(), AlarmDefinition(), TimerItem(), PlannerEvent(), DayTemplate(),
                                  Routine(), RoutineLog(), TherapySession(), TherapyTemplate(), MoodEntry(), ShoppingList(), Vacation(),
-                                 Place(), LocationRule(), AlarmHistoryEntry(), Countdown(), Commitment(), StoredPhoto(), WidgetDesign(), Departure(), LastTime(), StoredThing()]
+                                 Place(), LocationRule(), AlarmHistoryEntry(), Countdown(), Commitment(), StoredPhoto(), WidgetDesign(), Departure(), LastTime(), StoredThing(), LevelReading(), TallyCounter()]
         #expect(prototypes.count == RecordKind.allCases.count)
         func check(_ value: Any, _ path: String) {
             for child in Mirror(reflecting: value).children {

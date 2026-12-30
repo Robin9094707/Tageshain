@@ -8,7 +8,7 @@ struct ContentTarget: Hashable, Identifiable {
     var day: Day
 }
 
-enum MoreTarget: Hashable { case therapy, commitments, countdowns, studio, departures, lastTimes, things }
+enum MoreTarget: Hashable { case therapy, commitments, countdowns, studio, departures, lastTimes, things, toolbox, level, ruler, counters, money, decision }
 
 extension AppModel {
     /// Einstieg für angetippte Mitteilungen. Ist die App geschützt, wartet das Ziel bis zum Entsperren.
@@ -77,8 +77,7 @@ extension AppModel {
             session.day = day
             router.sheet = .therapy(session)
         case .planner:
-            router.plannerDay = today
-            router.tab = .planner
+            router.openTimeline(on: today, minute: TimeOfDay(.now).minutes)
         case .grove: router.sheet = .grove
         case .assistant: if settings.assistantEnabled { router.sheet = .assistant }
         case .departure: router.sheet = .departure(newDeparture(on: day))

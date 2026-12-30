@@ -31,6 +31,8 @@ extension WidgetDesign: StoredCollection { @MainActor static var path: Reference
 extension Departure: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Departure]> { \.departures } }
 extension LastTime: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [LastTime]> { \.lastTimes } }
 extension StoredThing: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [StoredThing]> { \.things } }
+extension LevelReading: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [LevelReading]> { \.levelReadings } }
+extension TallyCounter: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [TallyCounter]> { \.counters } }
 extension Countdown: StoredCollection { @MainActor static var path: ReferenceWritableKeyPath<AppModel, [Countdown]> { \.countdowns } }
 
 /// Zentraler Zustand der App. Oberflächen lesen hier und ändern Daten ausschließlich über
@@ -61,6 +63,8 @@ final class AppModel {
     var departures: [Departure] = []
     var lastTimes: [LastTime] = []
     var things: [StoredThing] = []
+    var levelReadings: [LevelReading] = []
+    var counters: [TallyCounter] = []
     private(set) var settings = AppSettings()
 
     let router = Router()
@@ -124,6 +128,8 @@ final class AppModel {
         departures = store.load(Departure.self)
         lastTimes = store.load(LastTime.self)
         things = store.load(StoredThing.self)
+        levelReadings = store.load(LevelReading.self)
+        counters = store.load(TallyCounter.self)
         Haptics.appearance = settings.appearance
         if storedSettings == nil {
             settings.adoptNewStandards(isNew: true)
@@ -372,7 +378,25 @@ final class Router {
         }
     }
 
-    var tab: Tab = .today
+    var tab: Tab = .today { didSet { if tab != oldValue { arrive() } } }
+    /// Zählt jedes Ankommen in einem Bereich; Inhalte blenden sich dann sanft ein.
+    private(set) var arrivals = 0
+    @ObservationIgnored private(set) var arrivedAt = Date.distantPast
+    func arrive() {
+        arrivedAt = .now
+        arrivals += 1
+    }
+    /// Stelle, an die die Zeitleiste der Planung springen soll.
+    struct TimelineJump: Hashable { var day: Day; var minute: Int }
+    var timelineJump: TimelineJump?
+    /// Führt von überall an dieselbe Stelle der großen Zeitleiste.
+    func openTimeline(on day: Day, minute: Int) {
+        plannerDay = day
+        timelineJump = TimelineJump(day: day, minute: min(max(minute, 0), 1435))
+        tab = .planner
+    }
+    /// Gesicherte Messung, gegen die die Wasserwaage gerade vergleicht.
+    var levelReference: LevelReading?
     /// Das zentrale Plus ist aufgeklappt.
     var isAdding = false
     var alarmSection = 0

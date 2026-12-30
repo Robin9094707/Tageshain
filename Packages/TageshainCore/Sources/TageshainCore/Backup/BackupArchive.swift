@@ -81,6 +81,8 @@ public enum BackupArchive {
         case .departure: return ok(Departure.self)
         case .lastTime: return ok(LastTime.self)
         case .storedThing: return ok(StoredThing.self)
+        case .levelReading: return ok(LevelReading.self)
+        case .counter: return ok(TallyCounter.self)
         }
     }
 

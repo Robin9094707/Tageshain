@@ -106,6 +106,17 @@ enum DemoData {
         book.lentTo = "Kim"
         book.lentDay = today.adding(-9)
         model.save([StoredThing(title: "Reisepass", place: "Schreibtisch, oberste Schublade", symbol: "book.closed.fill"), book])
+        var shelf = LevelReading(LevelAngles(mode: .edge, x: 0.4), at: today.adding(-2).date(at: TimeOfDay(16, 20)))
+        shelf.title = "Regal"
+        shelf.place = "Wohnzimmer"
+        model.save(shelf)
+        var water = TallyCounter()
+        water.title = "Gläser Wasser"
+        water.symbol = "drop.fill"
+        water.resetsDaily = true
+        water.goal = 8
+        water.add(3, on: today)
+        model.save(water)
         // Erledigtes aus dieser und der letzten Woche für den Hain.
         let finished = ["Altglas wegbringen", "Paket abholen", "Rechnung bezahlen", "Fenster putzen", "Blumen umtopfen", "Bücher zurückgeben", "Batterien kaufen", "Termin vereinbaren", "Keller aufräumen"]
         model.save(zip([0, 0, 1, 1, 1, 3, 3, 4, 6], finished).map { offset, title in

@@ -31,7 +31,11 @@ struct FlowTimeline: View {
             }
             if showsDays { DayOverview(day: $day, first: origin, count: Self.back + Self.ahead) { d in isReady = false; day = d; withAnimation(theme.animation) { showsDays = false } } } else { hours }
         }
-        .onChange(of: day) { _, new in if !showsDays, isReady, new != focusDay { jump(to: new, minute: new == model.today ? TimeOfDay(.now).minutes : 7 * 60) } }
+        .onChange(of: model.router.timelineJump) { _, target in
+            guard let target, isReady || showsDays else { return }
+            if showsDays { isReady = false; withAnimation(theme.animation) { showsDays = false } } else { jump(to: target.day, minute: target.minute); finishJump() }
+        }
+        .onChange(of: day) { _, new in if model.router.timelineJump == nil, !showsDays, isReady, new != focusDay { jump(to: new, minute: new == model.today ? TimeOfDay(.now).minutes : 7 * 60) } }
     }
 
     // MARK: Kopf
@@ -109,10 +113,15 @@ struct FlowTimeline: View {
     /// Springt nach dem Aufbau der Liste zum gewählten Tag. Bis dahin zählt die Scrollposition nicht.
     private func restore() async {
         try? await Task.sleep(for: .milliseconds(60))
-        jump(to: day, minute: day == model.today ? TimeOfDay(.now).minutes : 7 * 60, animated: false)
+        if let target = model.router.timelineJump { jump(to: target.day, minute: target.minute, animated: false); finishJump() } else {
+            jump(to: day, minute: day == model.today ? TimeOfDay(.now).minutes : 7 * 60, animated: false)
+        }
         try? await Task.sleep(for: .milliseconds(80))
         isReady = true
     }
+
+    /// Erst im nächsten Durchlauf löschen, damit der Tageswechsel nicht noch einmal springt.
+    private func finishJump() { Task { @MainActor in model.router.timelineJump = nil } }
 
     private func jump(to target: Day, minute: Int, animated: Bool = true) {
         let index = min(max(origin.days(until: target), 0), Self.back + Self.ahead - 1)

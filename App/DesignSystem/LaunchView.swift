@@ -40,6 +40,7 @@ struct LaunchView: View {
 
     private func run() async {
         guard model.settings.appearance.launchAnimation, theme.animatesDecoration else { finish(); return }
+        Haptics.play(.launch)
         withAnimation(.smooth(duration: 0.9)) { ring = 1 }
         withAnimation(.smooth(duration: 0.85, extraBounce: 0.16).delay(0.22)) { leaves = 1 }
         withAnimation(.smooth(duration: 0.6).delay(0.5)) { name = true }
@@ -49,6 +50,7 @@ struct LaunchView: View {
 
     private func finish() {
         guard !leaving else { return }
+        model.router.arrive()
         withAnimation(.smooth(duration: 0.45)) { leaving = true } completion: { onFinish() }
     }
 }

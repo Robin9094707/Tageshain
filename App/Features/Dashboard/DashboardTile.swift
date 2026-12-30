@@ -67,7 +67,11 @@ struct DashboardTile: View {
             let now = TimeOfDay(.now).minutes
             var next = model.events(on: today).first { !$0.isAllDay && $0.endMinutes > now }.map { (today, $0) }
             for offset in 1...7 where next == nil { next = model.events(on: today.adding(offset)).first.map { (today.adding(offset), $0) } }
-            return Face(value: next.map { $0.1.isAllDay ? "Ganztägig" : $0.1.start.text } ?? "Frei", detail: next.map { "\($0.0 == today ? "" : GermanText.relative($0.0, today: today) + " · ")\($0.1.title)" } ?? "Nichts geplant") { router.plannerDay = today; router.tab = .planner }
+            return Face(value: next.map { $0.1.isAllDay ? "Ganztägig" : $0.1.start.text } ?? "Frei", detail: next.map { "\($0.0 == today ? "" : GermanText.relative($0.0, today: today) + " · ")\($0.1.title)" } ?? "Nichts geplant") { router.openTimeline(on: next?.0 ?? today, minute: next.map { $0.1.isAllDay ? 7 * 60 : $0.1.start.minutes } ?? now) }
+        case .timeline:
+            let now = TimeOfDay(.now).minutes
+            let next = model.timeline(on: today).first { ($0.start ?? -1) >= now && !$0.isDone }
+            return Face(value: next.map { TimeOfDay(minutes: $0.start ?? 0).text } ?? "Frei", detail: next?.title ?? "Heute nichts mehr") { router.openTimeline(on: today, minute: next?.start ?? now) }
         case .reminders:
             let due = ReminderGrouping.sorted(model.dueTodayReminders, by: .due)
             return Face(value: "\(due.count)", detail: due.first?.title ?? "Nichts offen") { list(0) }

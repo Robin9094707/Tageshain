@@ -43,7 +43,7 @@ struct PermissionsView: View {
                 row("Mitteilungen", "Für Erinnerungen, Termine und Routinen.", PermissionText.notifications(model.notifications.status))
                 row("Zeitkritische Mitteilungen", "Dürfen Fokusmodi durchbrechen, wenn du das in iOS erlaubst.", model.notifications.timeSensitiveEnabled ? "Erlaubt" : "Nicht aktiv")
                 row("Kritische Mitteilungen", "Benötigen eine Sondergenehmigung von Apple. Tageshain nutzt stattdessen echte Wecker und zeitkritische Mitteilungen.", critical ? "Genehmigt" : "Nicht verfügbar")
-                row("Standort", "Für gespeicherte Orte. „Immer“ ist nur für Ortsregeln mit Filtern nötig.", PermissionText.location(model.location.status))
+                row("Standort", "Für gespeicherte Orte und auf Wunsch für Messungen. „Immer“ ist nur für Ortsregeln mit Filtern nötig.", PermissionText.location(model.location.status))
                 row("Apple Erinnerungen", "Nur zum Kopieren, nie zum Ändern.", PermissionText.events(EventKitService.status(.reminder)))
                 row("Apple Kalender", "Nur zum Kopieren, nie zum Ändern.", PermissionText.events(EventKitService.status(.event)))
                 row("\(PrivacyLock.biometryName)", "Schützt persönliche Bereiche.", PrivacyLock.isAvailable ? "Verfügbar" : "Kein Gerätecode eingerichtet")

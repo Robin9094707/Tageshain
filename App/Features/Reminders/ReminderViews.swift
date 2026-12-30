@@ -15,11 +15,13 @@ struct ListsView: View {
                     Text("Einkauf").tag(1)
                     if !model.settings.simpleMode || router.listSection == 2 { Text("Routinen").tag(2) }
                 }.pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8)
-                switch router.listSection {
-                case 1: ShoppingListsView()
-                case 2: RoutineListView()
-                default: ReminderListView()
-                }
+                Group {
+                    switch router.listSection {
+                    case 1: ShoppingListsView()
+                    case 2: RoutineListView()
+                    default: ReminderListView()
+                    }
+                }.arrival(.lists)
             }
             .animation(theme.animation, value: router.listSection)
             .themedBackground()
