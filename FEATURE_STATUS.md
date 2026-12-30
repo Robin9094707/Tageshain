@@ -49,9 +49,9 @@ Stand 30.12.2026, Version 1.2.0, geprüft auf dem Mac des Eigentümers mit Xcode
 | App-Tests | 23 von 23 bestanden |
 | Oberflächentests | alle 23 mit dem endgültigen Stand in einem Durchgang bestanden, auf vier Simulatoren verteilt. Dazu `testStoreScreenshots`, das nur auf Wunsch läuft |
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
-| Release-Archiv | für 1.1.0 am 29.12.2026 erfolgreich gebaut (Xcode 27.3, ohne echte Signatur), Inhalt und Berechtigungen geprüft |
+| Release-Archiv | für 1.2.0 (4) am 30.12.2026 erfolgreich gebaut (Xcode 27.3), Inhalt und Berechtigungen geprüft |
 | Signierung für TestFlight | auf dem Mac des Eigentümers erfolgreich, App-Gruppe in App und Widgets enthalten |
-| Upload zu TestFlight | 1.0.0 (1), 1.1.0 (2) und 1.1.0 (3, nur iPhone) am 29.12.2026 vom Mac des Eigentümers hochgeladen und von Apple verarbeitet. Export-Compliance ist beantwortet, Build 3 ist der Store-Version zugeordnet. 1.0.0 wartet für die öffentliche Gruppe auf Apples Beta-Prüfung |
+| Upload zu TestFlight | 1.2.0 (4) am 30.12.2026 hochgeladen, verarbeitet und für die interne Gruppe installierbar. Nicht für den App Store eingereicht. 1.0.0 (1), 1.1.0 (2) und 1.1.0 (3, nur iPhone) am 29.12.2026 vom Mac des Eigentümers hochgeladen und von Apple verarbeitet. Export-Compliance ist beantwortet, Build 3 ist der Store-Version zugeordnet. 1.0.0 wartet für die öffentliche Gruppe auf Apples Beta-Prüfung |
 | Echtes iPhone | 1.2.0 noch nicht geprüft, insbesondere Haptik beim Start, Lagesensor und Maßstab des Lineals. 1.1.0 (3) über TestFlight vom Eigentümer ausprobiert, laut Rückmeldung vom 29.12.2026 funktioniert alles; keine Einzelprotokolle |
 
 ## Nächste Schritte
