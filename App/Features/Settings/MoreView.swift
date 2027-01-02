@@ -121,6 +121,7 @@ struct ThemePicker: View {
 
 struct AppearanceView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
     var body: some View {
         let a = model.settings.appearance
         Form {
@@ -150,6 +151,7 @@ struct AppearanceView: View {
                 NavigationLink { HapticSettingsView() } label: { LabeledContent("Haptik", value: a.haptics ? a.hapticStrength.title : "Aus") }
                 Toggle("Animationen", isOn: model.binding(\.appearance.animations))
                 if a.animations { Toggle("Begrüßung beim Start", isOn: model.binding(\.appearance.launchAnimation)) }
+                if theme.animatesDecoration { NavigationLink("Begrüßungen ansehen") { SceneGallery() } }
             }
             Section { NavigationLink("Startseite anordnen") { DashboardSettings() } }
         }.themedForm().navigationTitle("Erscheinungsbild")

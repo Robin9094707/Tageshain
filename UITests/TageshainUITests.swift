@@ -94,8 +94,14 @@ final class TageshainUITests: XCTestCase {
         let app = launch("-demo")
         XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
         tab(app, "Mehr")
-        reveal(app, app.staticTexts["Erscheinungsbild"]).tap()
+        let entry = app.staticTexts["Erscheinungsbild"], page = app.navigationBars["Erscheinungsbild"]
+        reveal(app, entry).tap()
+        // Auf langsamen Macs kann der Tipp während des Ausrollens verloren gehen oder die Seite spät erscheinen.
+        // Ohne Abwarten wischt die Schleife unten dann auf der falschen Seite oder über den Regler hinweg.
+        if !page.waitForExistence(timeout: 5) { reveal(app, entry).tap() }
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "Die Seite Erscheinungsbild hat sich nicht geöffnet")
         let slider = app.sliders["Vorschau der Uhrzeit"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 10), "Der Regler für die Uhrzeit fehlt")
         for _ in 0..<6 where !(slider.exists && slider.isHittable) { app.swipeUp(velocity: .slow) }
         for (name, position) in [("80-morgen", 0.3), ("81-mittag", 0.55), ("82-abend", 0.8), ("83-nacht", 0.97)] {
             slider.adjust(toNormalizedSliderPosition: position); shot(name)
@@ -628,6 +634,51 @@ final class TageshainUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["launch"].firstMatch.waitForNonExistence(timeout: 10))
         app.buttons["add"].firstMatch.tap()
         XCTAssertTrue(app.buttons["add-reminder"].waitForExistence(timeout: 10))
+    }
+
+    /// Begrüßungen lassen sich in den Einstellungen ansehen und geben die Seite danach wieder frei.
+    func testSceneGallery() {
+        let app = launch("-demo")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        let entry = app.staticTexts["Erscheinungsbild"], page = app.navigationBars["Erscheinungsbild"]
+        reveal(app, entry).tap()
+        if !page.waitForExistence(timeout: 5) { reveal(app, entry).tap() }
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        reveal(app, app.staticTexts["Begrüßungen ansehen"]).tap()
+        XCTAssertTrue(app.navigationBars["Begrüßungen"].waitForExistence(timeout: 10))
+        shot("161-begruessungen")
+        for name in ["blueHour-mist", "sunrise-balloons", "noon-sunbeams", "sunset-lanterns", "night-aurora"] {
+            let tile = app.buttons["scene-\(name)"]
+            // Die Leiste schwebt über dem unteren Rand, deshalb muss das Bild ganz darüber liegen.
+            for _ in 0..<8 where !(tile.exists && tile.frame.maxY < app.frame.height * 0.85) { app.swipeUp(velocity: .slow) }
+            tile.tap()
+            let scene = app.descendants(matching: .any)["launch"].firstMatch
+            XCTAssertTrue(scene.waitForExistence(timeout: 5), "\(name) startet nicht")
+            Thread.sleep(forTimeInterval: 0.6)
+            shot("162-\(name)")
+            XCTAssertTrue(scene.waitForNonExistence(timeout: 10), "\(name) endet nicht")
+        }
+        XCTAssertTrue(app.navigationBars["Begrüßungen"].exists)
+    }
+
+    /// Begrüßung als Bild für den App Store. Läuft nur auf Wunsch: TEST_RUNNER_STORE_SCENE=<Kennung, z. B. sunrise-balloons>.
+    func testStoreScene() throws {
+        guard let name = ProcessInfo.processInfo.environment["STORE_SCENE"] else { throw XCTSkip("Nur für neue Store-Bilder") }
+        let app = launch("-demo", "-store")
+        XCTAssertTrue(app.tabBars.buttons["Mehr"].waitForExistence(timeout: 20))
+        tab(app, "Mehr")
+        let entry = app.staticTexts["Erscheinungsbild"], page = app.navigationBars["Erscheinungsbild"]
+        reveal(app, entry).tap()
+        if !page.waitForExistence(timeout: 5) { reveal(app, entry).tap() }
+        reveal(app, app.staticTexts["Begrüßungen ansehen"]).tap()
+        XCTAssertTrue(app.navigationBars["Begrüßungen"].waitForExistence(timeout: 10))
+        let tile = app.buttons["scene-\(name)"]
+        for _ in 0..<8 where !(tile.exists && tile.frame.maxY < app.frame.height * 0.85) { app.swipeUp(velocity: .slow) }
+        tile.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["launch"].firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("s9-\(name)")
     }
 
     /// Bilder für den App Store. Läuft nur auf Wunsch: TEST_RUNNER_STORE_TZ=<Zeitzone, in der gerade Vormittag ist>.

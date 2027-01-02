@@ -14,6 +14,8 @@ Tageshain speichert deine Eingaben auf deinem Gerät. Wir betreiben keinen Serve
 
 **Standort** wird nur genutzt, wenn du Orte anlegst oder bei einer Messung der Wasserwaage den Standort vermerkst. Die Prüfung erfolgt durch iOS auf dem Gerät. Es werden keine Bewegungen aufgezeichnet.
 
+**Lagesensor:** Die Wasserwaage liest die Neigung nur, solange sie geöffnet ist. Gespeichert wird nur eine Messung, die du selbst sicherst.
+
 **Kalender und Erinnerungen** werden nur nach deiner Erlaubnis gelesen, um von dir ausgewählte Einträge zu kopieren.
 
 **Apple-Dienste:** App Store, Siri, TestFlight und Gerätebackups betreibt Apple nach eigenen Datenschutzregeln. Beim Öffnen von „Mehr“ fragt iOS den App Store, ob Angebote zur freiwilligen Unterstützung verfügbar sind. Apple kann dem Entwickler Absturzberichte und Nutzungsstatistiken bereitstellen, wenn du das in iOS erlaubst oder an TestFlight teilnimmst.

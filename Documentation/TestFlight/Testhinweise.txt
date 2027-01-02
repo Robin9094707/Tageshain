@@ -4,6 +4,7 @@ Bitte verlass dich noch nicht allein auf Tageshain, wenn es um wichtige Weckzeit
 
 Neu in 1.2.0, bitte besonders testen:
 • Zeitleiste auf Heute: Stimmt alles? Ein Tipp auf Kopf, Himmelsband oder Lücke
+• Neue Begrüßung beim Start: Läuft sie flüssig, morgens, mittags, abends und nachts? Alle Szenen unter Mehr, Erscheinungsbild, Begrüßungen ansehen
 • Übergänge zwischen den Bereichen und die leichte Haptik beim Start
 • Plus im Wecker-Bereich: Es öffnet sich direkt ein neuer Wecker
 • Werkzeugkasten (Mehr): Wasserwaage flach und auf der Kante, Nullpunkt, Messung mit Ort sichern und vergleichen

@@ -35,7 +35,7 @@ struct DashboardHeader: View {
             .background {
                 if let photo {
                     FocusedPhoto(image: photo, crop: model.settings.headerCrop).overlay { Self.shade }
-                } else { Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.38, travels: true) }
+                } else { Landscape(hour: hour, accent: theme.accent(at: hour), hills: 0.38, travels: true).overlay { LivingSky(hour: hour) } }
             }
             .clipShape(.rect(cornerRadius: 28, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 16, y: 8)

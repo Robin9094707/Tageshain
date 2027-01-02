@@ -6,6 +6,9 @@
 - Wasserwaage für Flächen und Kanten mit Nullpunkt und Anhalten. Messungen lassen sich mit Titel, Ort, Notiz und auf Wunsch ungefährer Position sichern und später vergleichen
 - Plus im Wecker-Bereich legt direkt einen Wecker an, bei Timern direkt einen Timer
 - Inhalte blenden beim Wechsel zwischen den Bereichen sanft ein, auch über „Nächster Wecker“
+- Neue Begrüßung beim Start: 24 bewegte Szenen passend zu acht Tageszeiten, zum Beispiel Nebel, Vogelzug, Heißluftballons, Drachen, Himmelslaternen, Glühwürmchen, Sternschnuppen und Polarlicht, dazu Schnee, Blüten oder Laub je nach Jahreszeit. Der Himmel läuft im Zeitraffer bis zur aktuellen Stunde, danach öffnet sich die App aus Sonne oder Mond. Antippen überspringt
+- Der Kopf der Startseite lebt nach jedem Öffnen zwölf Sekunden lang mit demselben Motiv und wird dann ruhig, um Strom zu sparen
+- Alle Begrüßungen lassen sich unter Erscheinungsbild ansehen
 - Ganz leichte Haptik zur Begrüßung beim Start (abschaltbar unter Erscheinungsbild)
 - Doppeltes entfernt: Termine und Aufgaben mit Uhrzeit stehen auf Heute nur noch in der Zeitleiste. Eine selbst angeordnete Startseite bleibt erhalten und bekommt die Zeitleiste einmalig oben dazu
 

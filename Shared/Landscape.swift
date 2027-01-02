@@ -44,8 +44,12 @@ struct Landscape: View, Animatable {
     /// Sonne und Mond ziehen im Bogen über den ganzen Himmel.
     var travels = false
     var showsTrees = true
+    /// Waagerechter Weg des Gestirns, wenn es wandert (Anteile der Breite).
+    var path = 0.64...0.92
+    /// Größe von Sonne und Mond.
+    var orbScale = 1.0
 
-    init(hour: Double, accent: Color, hills: Double = 0.42, rise: Double = 1, orbAt: UnitPoint? = nil, travels: Bool = false, showsTrees: Bool = true) {
+    init(hour: Double, accent: Color, hills: Double = 0.42, rise: Double = 1, orbAt: UnitPoint? = nil, travels: Bool = false, showsTrees: Bool = true, path: ClosedRange<Double> = 0.64...0.92, orbScale: Double = 1) {
         position = hour
         self.accent = accent
         self.hills = hills
@@ -53,6 +57,8 @@ struct Landscape: View, Animatable {
         self.orbAt = orbAt
         self.travels = travels
         self.showsTrees = showsTrees
+        self.path = path
+        self.orbScale = orbScale
     }
 
     var animatableData: AnimatablePair<Double, Double> {
@@ -70,11 +76,11 @@ struct Landscape: View, Animatable {
         GeometryReader { geo in
             let size = geo.size
             let horizon = size.height * (1 - hills)
-            let place = orb(size, horizon)
+            let place = orb(size)
             ZStack {
                 LinearGradient(colors: sky, startPoint: .top, endPoint: .bottom)
                 if stars > 0 { starField(horizon).opacity(stars) }
-                disc(isMoon: stars > 0.5).position(x: place.x, y: place.y)
+                disc(isMoon: stars > 0.5).scaleEffect(orbScale).position(x: place.x, y: place.y)
                 hill(size, top: horizon, wave: 0.10, shift: 0.4, color: tone(0.42, sky[1], shade))
                 if showsTrees { trees(size, top: horizon + size.height * hills * 0.26, leaf: tone(0.9, sky[1], shade).mix(with: .black, by: 0.1), trunk: Color(hex: "#6E523A").mix(with: .black, by: shade)) }
                 hill(size, top: horizon + size.height * hills * 0.26, wave: 0.12, shift: 2.3, color: tone(0.72, sky[1], shade))
@@ -84,13 +90,15 @@ struct Landscape: View, Animatable {
         .clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
 
-    private func orb(_ size: CGSize, _ horizon: Double) -> CGPoint {
+    /// Mittelpunkt von Sonne oder Mond in einer Fläche dieser Größe.
+    func orb(_ size: CGSize) -> CGPoint {
+        let horizon = size.height * (1 - hills)
         if travels {
             // Sonne von 5 bis 20:24 Uhr, danach der Mond bis zum Morgen.
             let isNight = Sky.stars(hour) > 0.5
             let progress = isNight ? ((hour < 12 ? hour + 24 : hour) - 20.4) / 9 : (hour - 5.4) / 15
             let p = min(max(progress, 0), 1)
-            return CGPoint(x: size.width * (0.64 + 0.28 * p), y: horizon * (1.12 - 0.82 * sin(p * .pi)))
+            return CGPoint(x: size.width * (path.lowerBound + (path.upperBound - path.lowerBound) * p), y: horizon * (1.12 - 0.82 * sin(p * .pi)))
         }
         let x = Sky.stars(hour) > 0.5 ? 0.86 : 0.79 + min(max((hour - 5) / 15.5, 0), 1) * 0.1
         return CGPoint(x: (orbAt.map { Double($0.x) } ?? x) * size.width, y: horizon * ((orbAt.map { Double($0.y) } ?? 0.62) + (1 - rise) * 0.7) + 6)

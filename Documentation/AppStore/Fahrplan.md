@@ -22,6 +22,17 @@ Entscheidungen des Eigentümers vom 29.12.2026: ohne freiwillige Unterstützung,
 | Build 3 der Store-Version zuordnen | Claude, nach dem Test | erledigt |
 | Inhaltsrechte (keine Inhalte Dritter) | Claude, nach Bestätigung | erledigt |
 | Prüfnotizen eintragen | Claude | erledigt |
-| Freigabe im App Store nach Apples Genehmigung | automatisch, auf Wunsch des Eigentümers seit 30.12.2026 | wartet auf Apple |
+| Freigabe im App Store nach Apples Genehmigung | automatisch, auf Wunsch des Eigentümers seit 30.12.2026 | erledigt: 1.1.0 ist seit dem 31.12.2026 im App Store |
+
+## Version 1.2.0
+| Schritt | Wer | Stand |
+| --- | --- | --- |
+| Update von 1.1.0 geprüft | Claude | erledigt am 02.01.2027 im Simulator: je 40 Datensätze in drei Einrichtungen, keiner verloren, nur die Einstellungen wie geplant ergänzt |
+| Entwurf in App Store Connect | Claude | angelegt am 02.01.2027: Texte, Prüfnotizen, zehn Bilder. Freigabe nach der Prüfung automatisch, wie bei 1.1.0 |
+| Bilder freigeben | Eigentümer | erledigt am 02.01.2027 |
+| Texte freigeben | Eigentümer | offen |
+| Neuer Build mit den Begrüßungen | Claude, nach Zuruf | offen; Build 4 enthält sie nicht |
+| Verschlüsselungsfrage, Test auf dem iPhone | Eigentümer | offen |
+| Einreichung | Claude, nach ausdrücklichem Ja | offen |
 
 **Vorschlag Datenschutzangaben:** „Es werden keine Daten erfasst“, weil nichts an den Entwickler übertragen wird.

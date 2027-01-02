@@ -94,6 +94,7 @@ struct RootView: View {
             ToastOverlay()
             if model.settings.locksApp && !model.lock.isUnlocked { LockView() } else if phase != .active && hidesContent { PrivacyCover() }
             if isLaunching { LaunchView { isLaunching = false } }
+            else if let scene = router.previewScene { LaunchView(preview: scene) { router.previewScene = nil }.id(scene) }
         }
         .animation(theme.animation, value: router.isAdding)
         .animation(theme.animation, value: model.settings.simpleMode)

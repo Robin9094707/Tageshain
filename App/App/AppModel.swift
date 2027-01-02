@@ -413,6 +413,8 @@ final class Router {
     var pendingAction: QuickAction?
     /// Zeigt das Tageszeit-Design kurz zu einer anderen Stunde.
     var previewHour: Double?
+    /// Begrüßung, die gerade aus den Einstellungen heraus angesehen wird.
+    var previewScene: DayScene?
     var toast: Toast?
     var wakeAlarmID: UUID?
     var morePath = NavigationPath()

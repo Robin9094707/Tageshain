@@ -9,6 +9,7 @@
 | Dranbleiben | Umgesetzt | Nachfragen bis zur Antwort, höchstens sechsmal, ohne Serien |
 | Zeitleiste | Umgesetzt | 60 Tage zurück, ein Jahr voraus; auf Heute als Karte mit Sprung in die Planung |
 | Werkzeugkasten | Umgesetzt | Wasserwaage mit gesicherten Messungen, Lineal, Zähler, Teilen & Sparen, Entscheider. Wasserwaage im Simulator nur mit festen Beispielwerten geprüft |
+| Begrüßung und lebendiger Himmel | Umgesetzt | 24 Szenen für acht Tageszeiten, abschaltbar; bei „Bewegung reduzieren“ aus. Nach 1.2.0 (4) dazugekommen, noch nicht auf TestFlight |
 | Countdowns mit Bild | Umgesetzt | Bilder verkleinert, ohne Aufnahmedaten, Teil der Sicherung |
 | Widget-Werkstatt | Umgesetzt | Entwürfe und Vorlagen im Widget „Mein Widget“ wählbar, auch auf dem Sperrbildschirm |
 | Einfacher Modus | Umgesetzt | Blendet nur aus, ändert keine Daten |
@@ -44,10 +45,11 @@ Stand 30.12.2026, Version 1.2.0, geprüft auf dem Mac des Eigentümers mit Xcode
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Kernlogik-Tests | 103 von 103 bestanden |
+| Kernlogik-Tests | 107 von 107 bestanden (02.01.2027) |
 | Simulator-Build | erfolgreich |
-| App-Tests | 23 von 23 bestanden |
-| Oberflächentests | alle 23 mit dem endgültigen Stand in einem Durchgang bestanden, auf vier Simulatoren verteilt. Dazu `testStoreScreenshots`, das nur auf Wunsch läuft |
+| App-Tests | 23 von 23 und der Szenentest bestanden (02.01.2027) |
+| Oberflächentests | alle 24 mit dem Endstand vom 02.01.2027 bestanden, auf drei Simulatoren verteilt, der Mitteilungstest danach allein. Dazu `testStoreScreenshots` und `testStoreScene`, die nur auf Wunsch laufen |
+| Update von 1.1.0 | 02.01.2027 im Simulator: Datenbank der Store-Fassung mit 40 Datensätzen in drei Einrichtungen übernommen, nichts verloren, 39 unverändert, Einstellungen wie geplant ergänzt. Auf einem echten iPhone noch offen |
 | Zugeschnittenes Bild im echten Widget | Bilder erscheinen in der Widget-Galerie des Simulators in allen Größen. Ein selbst verschobener Ausschnitt ist nur in der App geprüft, noch nicht im echten Widget |
 | Release-Archiv | für 1.2.0 (4) am 30.12.2026 erfolgreich gebaut (Xcode 27.3), Inhalt und Berechtigungen geprüft |
 | Signierung für TestFlight | auf dem Mac des Eigentümers erfolgreich, App-Gruppe in App und Widgets enthalten |
