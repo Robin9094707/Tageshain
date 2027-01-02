@@ -1,4 +1,4 @@
-# App-Store-Texte für 1.2.0 (als Entwurf in App Store Connect, nicht eingereicht)
+# App-Store-Texte für 1.2.0 (als Entwurf in App Store Connect, am 02.01.2027 eingereicht)
 
 Im App Store steht derzeit 1.1.0 mit den Texten aus `Store-Texte.md`. Name, Untertitel, Kategorien, Preis und Suchbegriffe bleiben unverändert.
 
@@ -64,11 +64,11 @@ Alle zehn am 02.01.2027 neu aufgenommen, `Bilder-1.2.0`, 1320 × 2868, synthetis
 - Neu erzeugen: `testStoreScreenshots` mit `TEST_RUNNER_STORE_TZ`, Begrüßungen mit `testStoreScene` und `TEST_RUNNER_STORE_SCENE` (z. B. `night-aurora`).
 
 ## Vor der Einreichung
-- [ ] Eigentümer: neuer Build von 1.2.0 (mit den Begrüßungen, noch nicht hochgeladen) auf dem iPhone geprüft, vor allem Update mit vorhandenen Daten, Wecker, Wasserwaage, Lineal und Haptik
+- [ ] Eigentümer: 1.2.0 (5) auf dem iPhone geprüft, vor allem Update mit vorhandenen Daten, Wecker, Wasserwaage, Lineal und Haptik
 - [x] Eigentümer: Bilder freigegeben am 02.01.2027
-- [ ] Eigentümer: Texte freigegeben
-- [ ] Datenschutzseite veröffentlicht (`docs/datenschutz.html`, geht mit dem Hochladen zu GitHub online)
+- [x] Eigentümer: Texte gelesen, Einreichung beauftragt am 02.01.2027
+- [x] Datenschutzseite veröffentlicht (`docs/datenschutz.html`, geht mit dem Hochladen zu GitHub online)
 - [x] Bild „Heute“ und alle übrigen Bilder neu aufgenommen
 - [x] Texte, Prüfnotizen und Bilder als Entwurf bei Apple eingetragen
-- [ ] Neuer Build hochgeladen und der Version zugeordnet
-- [ ] Eigentümer: ausdrückliches Ja zur Einreichung
+- [x] Neuer Build (5) hochgeladen und der Version zugeordnet
+- [x] Eigentümer: ausdrückliches Ja zur Einreichung
